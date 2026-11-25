@@ -117,64 +117,63 @@ const MainDashboard = () => {
         {/* Form Section */}
         <div className={style.formArea}>
           <div className={style.replaceTxt}>
-            Replace your old school forms <br /> with <br /> chatbots
+            Replace your old school forms with chatbots
           </div>
           <p className={style.pText}>
-            Typebot is a better way to ask for information. It leads to an increase in customer satisfaction and retention and multiply by <br /> 3 <br /> your conversion rate compared to classical
+            Typebot is a better way to ask for information. It leads to an increase in customer satisfaction and retention and multiply by 3 your conversion rate compared to classical
             forms.
           </p>
-          <div className={style.wrongRightImg}>
-            <img className={style.wrImg} src={wrong} alt="" />
-            <img className={style.wrImg} src={right} alt="" />
-            <img className={style.tryItOut} src={tryItOut} alt="" />
-          </div>
           <div className={style.container}>
-            <div className={style.formContainer}>
-              <div style={{width: "100%", height: "100%", display: isFormSubmitted ? "flex": 'none', justifyContent: "center", alignItems: "center", flexDirection: "column"}}>
-                <div>🎉 Your Form has been submitted</div>
-                <div>But We will not connect you shortly, sorry 😜</div>
+            <div className={style.demoColumn}>
+              <img className={style.demoBadge} src={wrong} alt="" />
+              <div className={style.formContainer}>
+                {isFormSubmitted ? (
+                  <div className={style.formConfirmation}>
+                    <div>🎉 Your Form has been submitted</div>
+                    <div>But We will not connect you shortly, sorry 😜</div>
+                  </div>
+                ) : (
+                  <form onSubmit={formSubmitHandler}>
+                    <label htmlFor="name">
+                      Full name <span style={{color: "#FC8181"}}>*</span>
+                    </label>
+                    <input type="text" id="name" name="name" placeholder="full name" required />
+                    <label htmlFor="email">
+                      Email <span style={{color: "#FC8181"}}>*</span>
+                    </label>
+                    <input type="email" id="email" name="email" placeholder="Email" required />
+                    <fieldset className={style.services}>
+                      <legend>What services are you interested in?</legend>
+                      {["Website Dev", "Content Marketing", "Social Media", "UX/UI Design"].map((service) => (
+                        <label key={service}>
+                          <input type="checkbox" name="services" value={service} />
+                          {service}
+                        </label>
+                      ))}
+                    </fieldset>
+                    <label htmlFor="additional-info">
+                      Additional Information
+                    </label>
+                    <textarea id="additional-info" placeholder="Additional Information" name="additional-info"></textarea>
+                    <button type="submit">Submit</button>
+                  </form>
+                )}
               </div>
-              <form style={{display: isFormSubmitted && "none"}} onSubmit={formSubmitHandler}>
-                <label htmlFor="name">
-                  Full name <span style={{color: "#FC8181"}}>*</span>
-                </label>
-                <input className={style.inp} type="text" id="name" name="name" placeholder="full name" required />
-                <label htmlFor="email">
-                  Email <span style={{color: "#FC8181"}}>*</span>
-                </label>
-                <input className={style.inp} type="email" id="email" name="email" placeholder="Email" required />
-                <label>
-                  What services are you interested in?
-                </label>
-                <div>
-                  <input type="checkbox" id="website-dev" name="services" value="Website Dev"/> Website Dev
-                  <br />
-                  <input type="checkbox" id="content-marketing" name="services" value="Content Marketing" /> Content Marketing
-                  <br />
-                  <input type="checkbox" id="social-media" name="services" value="Social Media" /> Social Media
-                  <br />
-                  <input type="checkbox" id="ux-ui-design" name="services" value="UX/UI Design" /> UX/UI Design
-                  <br />
-                </div>
-                <label htmlFor="additional-info">
-                  Additional Information
-                </label>
-                <textarea style={{height: "80px"}} id="additional-info" placeholder="Additional Information" name="additional-info"></textarea>
-                <button type="submit">Submit</button>
-              </form>
             </div>
-            <div className={style.chatContainer}>
-              <div style={{height: "100%", marginRight: "10px", display: "flex", alignItems: "center", marginTop: "16%"}}>
-                <img src={circleImg} alt="" />
-              </div>
-              <div>
-                <h2 className={style.welcomeSms}>
-                  Welcome to <b>AA</b> (Awesome Agency)
-                </h2>
-                <div className={style.welcomeGif}>
-                  <img src={welcomeGif} alt="Welcome" />
+            <div className={style.demoColumn}>
+              <img className={style.demoBadge} src={right} alt="" />
+              <img className={style.tryItOut} src={tryItOut} alt="" />
+              <div className={style.chatContainer}>
+                <img className={style.chatAvatar} src={circleImg} alt="" />
+                <div className={style.chatContent}>
+                  <h2 className={style.welcomeSms}>
+                    Welcome to <b>AA</b> (Awesome Agency)
+                  </h2>
+                  <div className={style.welcomeGif}>
+                    <img src={welcomeGif} alt="Welcome" />
+                  </div>
+                  <div className={style.chatBubble}>Hi!</div>
                 </div>
-                <div className={style.chatBubble}>Hi!</div>
               </div>
             </div>
           </div>
@@ -182,21 +181,17 @@ const MainDashboard = () => {
         {/* image and text feature section */}
         {/* first section */}
         <div className={style.featureContainer}>
-          <div>
-            <img src={easyImg2} width={"600px"} alt="" />
-          </div>
+          <img src={easyImg2} className={style.featureImage} alt="" />
           <div className={style.featureText}>
             <h3>Easy building experience</h3>
             <p>All you have to do is drag and drop blocks to create your app. Even if you have custom needs, you can always add custom code.</p>
           </div>
         </div>
         {/* second section */}
-        <div style={{flexDirection: "row-reverse", paddingBlock: "0"}} className={style.featureContainer}>
-          <div>
-            <img src={embedImg2} width={"600px"} alt="" />
-          </div>
-          <div style={{paddingLeft: "0"}} className={style.featureText}>
-            <h3 style={{marginTop: "70px"}}>Embed it in a click</h3>
+        <div className={`${style.featureContainer} ${style.featureReverse}`}>
+          <img src={embedImg2} className={style.featureImage} alt="" />
+          <div className={style.featureText}>
+            <h3>Embed it in a click</h3>
             <p>Embedding your typebot in your applications is a walk in the park. Typebot gives you several step-by-step platform- specific instructions. Your typebot will always feel "native".</p>
           </div>
         </div>
@@ -217,19 +212,13 @@ const MainDashboard = () => {
             <b>You won't lose any valuable data.</b>
           </p>
         </div>
-        <div style={{width: "100%", display: "flex", justifyContent: "center", marginTop: "60px"}}>
-          <div style={{width: "30%", height: "410px", justifyContent: "center"}} className={style.chatContainer}>
-            <div style={{marginRight: "10px", marginTop: "126px"}}>
-              <img src={circleImg} alt="" />
-            </div>
-            <div>
-              <h2 className={style.welcomeSms}>As you answer this chat, you'll see your result in the real Airtable spreadsheet</h2>
-              <h2 className={style.welcomeSms}>You can think of it as a guestbook 😂</h2>
-              <h2 className={style.welcomeSms}>Ready?</h2>
-              <div className={style.chatBubble} style={{width: "60px"}}>
-                Yeah!
-              </div>
-            </div>
+        <div className={`${style.chatContainer} ${style.resultsChat}`}>
+          <img className={style.chatAvatar} src={circleImg} alt="" />
+          <div className={style.chatContent}>
+            <h2 className={style.welcomeSms}>As you answer this chat, you'll see your result in the real Airtable spreadsheet</h2>
+            <h2 className={style.welcomeSms}>You can think of it as a guestbook 😂</h2>
+            <h2 className={style.welcomeSms}>Ready?</h2>
+            <div className={style.chatBubble}>Yeah!</div>
           </div>
         </div>
 

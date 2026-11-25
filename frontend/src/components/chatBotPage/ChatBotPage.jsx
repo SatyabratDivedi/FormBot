@@ -134,7 +134,7 @@ const ChatBot = () => {
   };
 
   return (
-    <div style={{background:'rgb(31, 31, 35)', minHeight:'100vh'}}>
+    <div className={styles.chatPage}>
       <div className={styles.chatContainer} style={{background: (botDetails?.theme == "dark" && "#171923") || (botDetails?.theme == "light" && "white") || (botDetails?.theme == "blue" && "#508c9b")}}>
         {botArray?.length == 0 ? (
           <div className={`${styles.chatBubble} ${styles.bot}`}>
@@ -145,7 +145,7 @@ const ChatBot = () => {
             </div>
           </div>
         ) : (
-          <div>
+          <div className={styles.messages}>
             {responses?.map((item, index) => (
               <div key={index} className={`${styles.chatBubble} ${item.category === "Bubble" ? styles.bot : styles.user}`}>
                 {item.category === "Bubble" ? (
@@ -197,7 +197,7 @@ const ChatBot = () => {
                     min={botArray[currentIndex].type === "Rating" ? "1" : undefined}
                     max={botArray[currentIndex].type === "Rating" ? "5" : undefined}
                   />
-                  <button type="submit" className={styles.sendButton}>
+                  <button type="submit" className={styles.sendButton} aria-label="Send answer">
                     <FiSend />
                   </button>
                 </>

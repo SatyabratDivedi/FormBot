@@ -1,91 +1,111 @@
 .themeMainContainer {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(220px, 30%) minmax(0, 1fr);
+  min-height: calc(100dvh - var(--workspace-header-height));
 }
+
 .leftContainer {
-  width: 30%;
-  height: calc(100vh - 60px);
+  min-width: 0;
   background-color: #18181b;
-  margin-top: 60px;
 }
+
 .leftContainer h3 {
-  text-align: center;
-  width: 100%;
-  padding: 23px;
+  padding: 20px 12px;
   border-bottom: 1px solid rgb(61, 61, 61);
+  text-align: center;
 }
+
 .boxContainer {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  gap: 15px;
+  display: grid;
+  justify-items: center;
+  gap: clamp(12px, 2vw, 24px);
+  padding: clamp(12px, 3vw, 30px);
 }
-.boxContainer .box {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 15px;
-  margin-top: 45px;
+
+.box {
+  width: min(100%, 260px);
+  overflow: hidden;
+  border: 2px solid rgb(101, 100, 100);
   border-radius: 10px;
-  border: 1px solid rgb(101, 100, 100);
+  background: none;
+  color: inherit;
+  font: inherit;
   cursor: pointer;
 }
-.boxContainer .box img {
-  border-radius: 10px 10px 0 0;
-  height: 130px;
-}
-.boxContainer .box div {
-  padding: 0 20px;
-  transform: translateY(-10px);
+
+.box[aria-pressed="true"] {
+  border-color: #1a5fff;
 }
 
-/* right section */
+.box img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 5 / 3;
+  object-fit: cover;
+}
+
+.box span {
+  display: block;
+  padding: 8px 4px;
+  overflow-wrap: anywhere;
+}
 
 .chatContainer {
-  display: flex;
-  flex-direction: column;
-  width: 70%;
-  padding: 40px 20px 0 90px;
-  margin-top: 60px;
+  min-width: 0;
+  min-height: 240px;
+  padding: clamp(16px, 5vw, 64px);
   background-repeat: no-repeat;
   background-size: cover;
   background-position: center;
 }
-.chatContainer img {
+
+.previewMessage {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.previewMessage img {
   width: 40px;
   height: 40px;
-  margin-right: 10px;
 }
+
 .welcomeSms {
-  font-size: 0.9rem;
-  font-weight: 200;
-  background-color: #f7f8ff;
-  color: black;
-  font-weight: 600;
-  max-width: fit-content;
   padding: 10px;
   border-radius: 6px;
-  margin-bottom: 10px;
+  background-color: #f7f8ff;
+  color: black;
+  font-size: 0.9rem;
+  font-weight: 600;
 }
 
 .chatBubble {
   position: relative;
-  background-color: #1a5fff;
-  padding: 11px 2px;
-  text-align: center;
+  width: fit-content;
+  margin: 10px 0 0 auto;
+  padding: 10px 18px;
   border-radius: 6px;
-  margin-top: 10px;
-  font-size: 1rem;
-  width: 63px;
+  background-color: #1a5fff;
 }
 
 .chatBubble::after {
   position: absolute;
   content: "";
-  height: 8px;
+  top: -2px;
+  right: -2px;
   width: 8px;
+  height: 8px;
   border-radius: 50%;
   background-color: #1a5fff;
-  top: -2.3px;
-  right: -2px;
+}
+
+@media (max-width: 820px) {
+  .themeMainContainer {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: auto;
+  }
+
+  .boxContainer {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }

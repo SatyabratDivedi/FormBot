@@ -4,7 +4,6 @@ import {Link, useNavigate} from "react-router-dom";
 import {IoMdArrowBack} from "react-icons/io";
 import Ellipse2 from "./../../assets/Ellipse2.png";
 import Ellipse1 from "./../../assets/Ellipse1.png";
-import tringle from "./../../assets/tringle.png";
 import toast from "react-hot-toast";
 
 const Register = () => {
@@ -56,8 +55,9 @@ const Register = () => {
 
   return (
     <div className={style.signUpFormContainer}>
-      <IoMdArrowBack size={28} className={style.backIcon} onClick={() => navigate(-1)} />
-      {/* <img className={style.tringleImg} src={tringle} alt='' /> */}
+      <button type="button" className={style.backIcon} onClick={() => navigate(-1)} aria-label="Go back">
+        <IoMdArrowBack size={28} />
+      </button>
       <img className={style.Ellipse1} src={Ellipse1} alt="" />
       <img className={style.Ellipse2} src={Ellipse2} alt="" />
       <form onSubmit={handleSubmit} className={style.signUpForm}>

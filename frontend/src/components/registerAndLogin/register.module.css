@@ -1,88 +1,104 @@
 .signUpFormContainer {
+  position: relative;
+  isolation: isolate;
   display: flex;
   justify-content: center;
   align-items: center;
-  height: 100vh;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 76px clamp(16px, 5vw, 40px) 32px;
+  overflow: clip;
   background-color: #18181b;
-  position: relative;
+  color: white;
+  font-family: "Open Sans", sans-serif;
 }
+
 .backIcon {
-  color: #fff;
+  position: absolute;
+  top: clamp(12px, 5vh, 48px);
+  left: clamp(12px, 6vw, 90px);
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: white;
   cursor: pointer;
-  position: absolute;
-  top: 10%;
-  left: 6%;
 }
-.tringleImg {
-  position: absolute;
-  left: 0;
-}
-.Ellipse1 {
-  position: absolute;
-  bottom: 0;
-  right: 22%;
-}
+
+.tringleImg,
+.Ellipse1,
 .Ellipse2 {
   position: absolute;
+  z-index: -1;
+  height: auto;
+  pointer-events: none;
+}
+
+.tringleImg {
+  left: 0;
+  width: min(24%, 364px);
+}
+
+.Ellipse1 {
+  bottom: 0;
+  right: 18%;
+  width: min(18%, 229px);
+}
+
+.Ellipse2 {
   right: 0;
   top: 20%;
+  width: min(11%, 115px);
 }
 
 .signUpForm {
-  background: #18181b;
-  padding: 40px;
-  color: white;
-  max-width: 400px;
-  width: 100%;
-}
-
-.signUpForm h2 {
-  margin-bottom: 20px;
-  
+  width: min(100%, 400px);
+  padding: clamp(0px, 4vw, 36px);
+  background-color: #18181b;
 }
 
 .formGroup {
-  margin-bottom: 20px;
+  margin-bottom: clamp(14px, 3vw, 20px);
 }
 
 .formGroup label {
   display: block;
   margin-bottom: 5px;
-  font-family: "Open Sans", sans-serif;
 }
 
 .formGroupBorder {
   width: 100%;
-  /* padding: 10px; */
-  border-radius: 14px;
-  font-size: 1.3rem;
+  min-height: 44px;
+  padding: 9px 12px;
   border: 1px solid #ccc;
-  font-family: "Open Sans", sans-serif;
-  font-weight: normal;
+  border-radius: 14px;
+  background-color: transparent;
+  color: white;
+  font: inherit;
 }
 
 .borderError {
-  border: 2px solid red;
+  border-color: #ff6161;
 }
 
 .error {
-  color: red;
-  font-size: 1rem;
-  font-family: "Open Sans", sans-serif;
-  font-weight: normal;
   margin-top: 5px;
+  color: #ff6161;
 }
 
 .signUpButton {
   width: 100%;
-  padding: 10px;
+  min-height: 44px;
+  padding: 8px;
   border: none;
   border-radius: 14px;
   background-color: #007bff;
   color: white;
-  font-size: 16px;
+  font: inherit;
   cursor: pointer;
-  
 }
 
 .signUpButton:hover {
@@ -92,15 +108,26 @@
 .loginLink {
   margin-top: 20px;
   text-align: center;
-  font-size: 1rem;
-  font-family: "Open Sans", sans-serif;
+  line-height: 1.5;
 }
 
 .loginLink a {
-  color: #007bff;
+  color: #71adff;
   text-decoration: none;
 }
 
 .loginLink a:hover {
   text-decoration: underline;
+}
+
+@media (max-width: 650px), (max-height: 540px) {
+  .tringleImg,
+  .Ellipse1,
+  .Ellipse2 {
+    display: none;
+  }
+
+  .signUpForm {
+    padding: 0;
+  }
 }

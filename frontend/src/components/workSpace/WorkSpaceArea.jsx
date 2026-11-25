@@ -164,9 +164,9 @@ const WorkSpaceArea = ({isBotSaved}) => {
     <div className={style.workSpaceMainContainer}>
       <header>
         <div className={style.left}>
-          <input value={isBotSaved ? updateData.botName || botName : data.botName} type="text" onChange={botNameHandler} placeholder="Enter Form Name" />
+          <input value={(isBotSaved ? updateData.botName || botName : data.botName) ?? ""} type="text" onChange={botNameHandler} placeholder="Enter Form Name" aria-label="Form name" />
         </div>
-        <div className={style.center}>
+        <nav className={style.center} aria-label="Form workspace">
           <NavLink to={isBotSaved ? `/folder/${folderName}/bot/${botName}/${botId}` : `/folder/${folderName}/bot`} className={({isActive}) => `${isActive ? style.botText : ""} ${style.navTxt}`}>
             Bot
           </NavLink>
@@ -178,7 +178,7 @@ const WorkSpaceArea = ({isBotSaved}) => {
               Response
             </NavLink>
           )}
-        </div>
+        </nav>
         <div className={style.right}>
           {isBotSaved ? (
             <div className={style.threeBtn}>
@@ -203,9 +203,9 @@ const WorkSpaceArea = ({isBotSaved}) => {
               Save
             </button>
           )}
-          <div onClick={() => navigate("/folder/main")} style={{color: "#F55050", transform: "translateY(3px)", fontSize: "1.4rem", cursor: "pointer"}}>
+          <button type="button" onClick={() => navigate("/folder/main")} className={style.closeBtn} aria-label="Close workspace">
             <RxCross2 />
-          </div>
+          </button>
         </div>
       </header>
       {mainRoute === "bot" && <BotPage isBotSaved={isBotSaved} botDetails={botDetails} skeleton={skeleton} />}

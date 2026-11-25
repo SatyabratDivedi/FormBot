@@ -1,163 +1,235 @@
 .mainPage {
-  background-color: #18181b;
+  --folder-gutter: clamp(12px, 8vw, 120px);
+  --card-height: clamp(140px, 30vw, 240px);
   min-height: 100vh;
-  width: 100vw;
+  min-height: 100dvh;
+  background-color: #18181b;
   color: white;
-  position: relative;
   font-family: "Open Sans", sans-serif;
 }
+
 .mainPage header {
-  width: 100%;
-  height: 60px;
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  padding: 0 10%;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 60px;
+  padding: 8px var(--folder-gutter);
   border-bottom: 1px solid rgb(61, 61, 61);
 }
+
 .formBotHeader {
-  display: flex;
+  display: inline-flex;
+  flex: none;
   align-items: center;
   gap: 5px;
-  cursor: pointer;
   color: white;
-  font-family: "Open Sans", sans-serif;
+  text-decoration: none;
 }
+
 .formBotHeader img {
-  display: inline-block;
+  width: 35px;
+  height: 36px;
 }
-.formBotHeader {
-  display: flex;
-}
+
 .nameSpace {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-weight: 600;
-  font-size: 0.9rem;
+  min-width: 0;
+  padding: 8px clamp(8px, 2vw, 15px);
   border: 1px solid rgb(69, 68, 68);
-  padding: 10px 15px;
   border-radius: 6px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
 }
+
+.nameSkeleton {
+  width: min(45%, 200px);
+}
+
+.folderBoxContainer,
+.boxContainer {
+  max-width: 1600px;
+  margin-inline: auto;
+  padding-inline: var(--folder-gutter);
+}
+
 .folderBoxContainer {
   display: flex;
   flex-wrap: wrap;
-  gap: 17px;
-  padding: 30px 10%;
+  gap: 12px;
+  padding-block: clamp(16px, 4vw, 30px);
 }
+
+.folderBox,
+.folderItem {
+  min-width: 0;
+  max-width: 100%;
+}
+
 .folderBox {
-  background-color: #2a2a2d;
-  padding: 10px 23px;
-  border-radius: 7px;
-  cursor: pointer;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background-color: #2a2a2d;
   color: white;
+  font: inherit;
   text-decoration: none;
-  border: 1px solid #18181b;
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.folderBox svg {
+  flex: none;
+}
+
+.activeBackground,
+.folderBox:hover {
+  border-color: rgb(77, 76, 76);
+  background-color: #191919;
+}
+
+.folderItem {
   position: relative;
 }
-.activeBackground {
-  background-color: #191919;
-  border: 1px solid rgb(77, 76, 76);
+
+.folderItem:has(.deleteButton) .folderBox {
+  padding-right: 50px;
 }
-.folderBox:hover {
-  background-color: #191919;
-  border: 1px solid rgb(77, 76, 76);
-  box-sizing: border-box;
-}
+
 .deleteButton {
-  color: #f55050;
   position: absolute;
-  padding: 3px;
-  background-color: black;
-  font-size: 1.3rem;
-  border: 1.2px solid red;
-  border-radius: 50%;
-  top: -8px;
-  right: -4px;
+  inset: 0 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  padding: 0;
+  border: 0;
+  border-left: 1px solid #4d4c4c;
+  border-radius: 0 7px 7px 0;
+  background: transparent;
+  color: #f55050;
+  font-size: 1.1rem;
+  cursor: pointer;
 }
+
 .deleteButton:hover {
-  scale: 1.1;
+  background-color: #191919;
 }
+
 .boxContainer {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: start;
-  gap: 10px;
-  padding: 20px 10%;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr));
+  gap: 12px;
+  padding-block: 8px 24px;
 }
-@media screen and (max-width: 900px) {
-  .boxContainer {
-    justify-content: center;
-  }
-}
+
 .box {
-  background-color: #1a5fff;
-  height: 240px;
-  min-width: 202px;
-  border-radius: 7px;
   display: flex;
   flex-direction: column;
   justify-content: center;
   align-items: center;
-  cursor: pointer;
+  gap: 6px;
+  min-height: var(--card-height);
+  padding: 12px;
+  border-radius: 7px;
+  background-color: #1a5fff;
   color: white;
+  font-size: clamp(0.9rem, 2.5vw, 1.2rem);
+  text-align: center;
   text-decoration: none;
+  overflow-wrap: anywhere;
 }
+
+.box span {
+  max-width: 100%;
+}
+
+.addIcon {
+  font-size: clamp(2.5rem, 8vw, 4rem);
+  line-height: 1;
+}
+
 .box:hover {
   background-color: #034bf2;
 }
 
-/* add folder popup */
+.cardSkeleton {
+  height: var(--card-height);
+}
+
+.dialogBackdrop {
+  position: fixed;
+  z-index: 10;
+  inset: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  place-items: center;
+  padding: 12px;
+  background-color: rgb(0 0 0 / 55%);
+}
 
 .addFolderPopup {
-  position: absolute;
-  top: 21.5%;
-  left: 40%;
+  width: min(100%, 400px);
+  max-height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: clamp(16px, 4vw, 24px);
   border: 1px solid rgb(70, 70, 70);
-  background-color: black;
-  padding: 1px 20px;
   border-radius: 20px;
-  width: 400px;
-  height: 200px;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
+  background-color: black;
 }
+
 .addFolderPopup h1 {
-  font-size: 1.4rem;
+  margin-bottom: 16px;
+  font-size: 1.25rem;
   font-weight: 500;
-  padding-bottom: 20px;
 }
+
 .addFolderPopup input {
-  background-color: #1f1f23;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid #3d3d3d;
   border-radius: 12px;
-  height: 50px;
-  color: #a1a1a1;
-  font-weight: 600;
-  outline: none;
-  border: none;
+  background-color: #1f1f23;
+  color: white;
+  font: inherit;
 }
 
 .cancelCreateBtn {
-  background-color: transparent;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding-inline: 10%;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 12px;
 }
+
 .cancelCreateBtn button {
-  background-color: transparent;
-  font-family: "Open Sans", sans-serif;
-  font-weight: 600;
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1px solid #4d4c4c;
+  border-radius: 6px;
+  background: transparent;
   color: white;
-  border: none;
+  font: 600 1rem "Open Sans", sans-serif;
   cursor: pointer;
-  font-size: 1.4rem;
 }
-.stand {
-  font-size: 1.7rem;
-  color: rgb(64, 64, 64);
+
+.cancelCreateBtn button:first-child {
+  color: #7ea6ff;
+}
+
+@media (max-width: 560px) {
+  .mainPage {
+    --folder-gutter: clamp(12px, 4vw, 24px);
+  }
+
+  .boxContainer {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 128px), 1fr));
+  }
 }

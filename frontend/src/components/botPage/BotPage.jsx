@@ -1,5 +1,5 @@
 /* eslint-disable react-hooks/exhaustive-deps */
-import {useCallback, useEffect, useState} from "react";
+import {useCallback, useEffect, useRef, useState} from "react";
 import {MdOutlineTextsms} from "react-icons/md";
 import {CiImageOn} from "react-icons/ci";
 import {FiVideo} from "react-icons/fi";
@@ -29,9 +29,11 @@ const BotPage = ({isBotSaved, skeleton, botDetails}) => {
   const navigate = useNavigate();
   const mainFolder = location.pathname.split("/")[2];
   let botName = decodeURI(location.pathname.split("/")[4]);
-  const localData = JSON.parse(localStorage.getItem("storeBot"));
-  const [botArr, setBotArr] = useState(updateData.botArr);
+  const localData = JSON.parse(localStorage.getItem("storeBot")) || {};
+  const [botArr, setBotArr] = useState(updateData.botArr || []);
   const [botData, setBotData] = useState({botName: "", theme: "light", botArr});
+  const lastBlockRef = useRef(null);
+  const blockAdded = useRef(false);
 
   const fetchFolderFn = useCallback(async () => {
     try {
@@ -63,6 +65,7 @@ const BotPage = ({isBotSaved, skeleton, botDetails}) => {
   }, [fetchFolderFn]);
 
   const botClkHandler = (type, category) => {
+    blockAdded.current = true;
     setBotArr([...botArr, {type, category, value: ""}]);
   };
   const deleteBotHandler = (i) => {
@@ -103,6 +106,13 @@ const BotPage = ({isBotSaved, skeleton, botDetails}) => {
     }
   }, [mainFolder]);
 
+  useEffect(() => {
+    if (!blockAdded.current) return;
+    blockAdded.current = false;
+    lastBlockRef.current?.querySelector("textarea")?.focus({preventScroll: true});
+    lastBlockRef.current?.scrollIntoView({block: "nearest"});
+  }, [botArr]);
+
   let occurrenceCounter = {};
   function countWithSequence(type, category) {
     const key = `${type}-${category}`;
@@ -117,41 +127,41 @@ const BotPage = ({isBotSaved, skeleton, botDetails}) => {
           <div className={style.bubblesBox}>
             <h3>Questions</h3>
             <div className={style.box}>
-              <div onClick={() => botClkHandler("Text", "Bubble")}>
+              <button type="button" onClick={() => botClkHandler("Text", "Bubble")}>
                 <MdOutlineTextsms className={style.icon1} /> Text
-              </div>
-              <div onClick={() => botClkHandler("Image", "Bubble")}>
+              </button>
+              <button type="button" onClick={() => botClkHandler("Image", "Bubble")}>
                 <CiImageOn className={style.icon1} /> Image
-              </div>
-              <div onClick={() => botClkHandler("Video", "Bubble")}>
+              </button>
+              <button type="button" onClick={() => botClkHandler("Video", "Bubble")}>
                 <FiVideo className={style.icon1} /> Video
-              </div>
-              <div onClick={() => botClkHandler("GIF", "Bubble")}>
-                <MdGif className={style.icon1} /> GIF
-              </div>
+              </button>
+              <button type="button" onClick={() => botClkHandler("GIF", "Bubble")}>
+                <MdGif className={style.iconGif} /> GIF
+              </button>
             </div>
           </div>
-          <div className={style.bubblesBox} style={{paddingTop: "10px"}}>
+          <div className={style.bubblesBox}>
             <h3>Inputs</h3>
             <div className={style.box}>
-              <div onClick={() => botClkHandler("Text", "Input")}>
+              <button type="button" onClick={() => botClkHandler("Text", "Input")}>
                 <PiTextTBold className={style.icon2} /> Text
-              </div>
-              <div onClick={() => botClkHandler("Number", "Input")}>
+              </button>
+              <button type="button" onClick={() => botClkHandler("Number", "Input")}>
                 <MdOutlineNumbers className={style.icon2} /> Number
-              </div>
-              <div onClick={() => botClkHandler("Email", "Input")}>
+              </button>
+              <button type="button" onClick={() => botClkHandler("Email", "Input")}>
                 <MdAlternateEmail className={style.icon2} /> Email
-              </div>
-              <div onClick={() => botClkHandler("Phone", "Input")}>
+              </button>
+              <button type="button" onClick={() => botClkHandler("Phone", "Input")}>
                 <IoCallOutline className={style.icon2} /> Phone
-              </div>
-              <div onClick={() => botClkHandler("Date", "Input")}>
+              </button>
+              <button type="button" onClick={() => botClkHandler("Date", "Input")}>
                 <CiCalendarDate className={style.icon2} /> Date
-              </div>
-              <div onClick={() => botClkHandler("Rating", "Input")}>
+              </button>
+              <button type="button" onClick={() => botClkHandler("Rating", "Input")}>
                 <FaRegStar className={style.icon2} /> Rating
-              </div>
+              </button>
             </div>
           </div>
         </div>
@@ -162,35 +172,32 @@ const BotPage = ({isBotSaved, skeleton, botDetails}) => {
           </div>
 
           {skeleton ? (
-            <div style={{marginTop: "13px"}}>
+            <div className={style.skeleton}>
               <SkeletonTheme baseColor="#202020" highlightColor="#444">
-                <Skeleton width={300} height={90} borderRadius={14} style={{marginBottom: "20px"}} />
-                <Skeleton width={300} height={90} borderRadius={14} style={{marginBottom: "20px"}} />
-                <Skeleton width={300} height={90} borderRadius={14} style={{marginBottom: "20px"}} />
-                <Skeleton width={300} height={90} borderRadius={14} />
+                <Skeleton count={4} height={90} borderRadius={14} style={{marginBottom: "16px"}} />
               </SkeletonTheme>
             </div>
           ) : (
             botArr?.map((bot, i) => (
-              <div style={{transform: bot.category == "Input" && "translateX(130px)"}} key={i} className={style.botBox}>
+              <div
+                key={i}
+                ref={i === botArr.length - 1 ? lastBlockRef : undefined}
+                className={bot.category === "Input" ? `${style.botBox} ${style.inputBlock}` : style.botBox}
+              >
                 {bot.type} {countWithSequence(bot.type, bot.category)}
-                <div onClick={() => deleteBotHandler(i)} className={style.deleteBtn}>
+                <button type="button" onClick={() => deleteBotHandler(i)} className={style.deleteBtn} aria-label={`Delete ${bot.type} block`}>
                   <RiDeleteBin6Line />
-                </div>
+                </button>
                 {bot.category !== "Input" && (
                   <textarea
-                    autoFocus
-                    style={{maxHeight:`${bot.value.length}px`}}
                     value={bot.value}
                     onChange={(event) => botInputHandler(event, i)}
                     placeholder={bot.type == "Text" ? "Enter text" : "Click to add link"}
-                    type="text"
-                    name=""
-                    id=""
-                  ></textarea>
+                    aria-label={bot.type === "Text" ? "Question text" : `${bot.type} link`}
+                  />
                 )}
                 {bot.category == "Input" && (
-                  <input className={style.userTxt} type="text" autoFocus readOnly placeholder={`Note: User will input ${bot.type} ${bot.type == "Phone" ? "No. " : ""}on his form`} name="" id="" />
+                  <p className={style.userTxt}>Note: User will input {bot.type} {bot.type === "Phone" ? "No. " : ""}on his form</p>
                 )}
               </div>
             ))

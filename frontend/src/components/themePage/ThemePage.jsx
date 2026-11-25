@@ -14,6 +14,7 @@ import {setBotUpdate} from "../../redux/botUpdateSlice";
 const ThemePage = ({botDetails, isBotSaved}) => {
   const updateData = useSelector((store) => store?.botUpdateReducer?.updateData);
   const arrData = JSON.parse(localStorage.getItem("storeBot"));
+  const draftTheme = arrData?.theme;
   const [theme, setTheme] = useState(updateData.theme);
   const dispatch = useDispatch();
 
@@ -22,22 +23,14 @@ const ThemePage = ({botDetails, isBotSaved}) => {
     if (isBotSaved) {
         dispatch(setBotUpdate({...updateData, theme: themeName}));
     }
-    if (arrData) {
-      arrData.theme = themeName;
-      localStorage.setItem("storeBot", JSON.stringify(arrData));
-      dispatch(setBot(arrData));
+    if (arrData || !isBotSaved) {
+      dispatch(setBot({...arrData, theme: themeName}));
     }
   };
 
   useEffect(() => {
-    if (isBotSaved) {
-      if (updateData) {
-        setTheme(updateData.theme);
-      }
-    } else {
-      setTheme(arrData.theme);
-    }
-  }, [isBotSaved, botDetails, arrData]);
+    setTheme((isBotSaved ? updateData.theme : draftTheme) || "light");
+  }, [isBotSaved, botDetails, draftTheme, updateData.theme]);
 
   return (
     <>
@@ -47,29 +40,27 @@ const ThemePage = ({botDetails, isBotSaved}) => {
             <h3>Customize the theme</h3>
           </div>
           <div className={style.boxContainer}>
-            <div onClick={() => themeHandler("light")} style={{border: theme == "light" ? "2px solid #1a5fff" : ""}} className={style.box}>
+            <button type="button" onClick={() => themeHandler("light")} aria-pressed={theme === "light"} className={style.box}>
               <img src={theme1} alt="" />
-              <div>Light</div>
-            </div>
-            <div onClick={() => themeHandler("dark")} style={{border: theme == "dark" ? "2px solid #1a5fff" : ""}} className={style.box}>
+              <span>Light</span>
+            </button>
+            <button type="button" onClick={() => themeHandler("dark")} aria-pressed={theme === "dark"} className={style.box}>
               <img src={theme2} alt="" />
-              <div>Dark</div>
-            </div>
-            <div onClick={() => themeHandler("blue")} style={{border: theme == "blue" ? "2px solid #1a5fff" : ""}} className={style.box}>
+              <span>Dark</span>
+            </button>
+            <button type="button" onClick={() => themeHandler("blue")} aria-pressed={theme === "blue"} className={style.box}>
               <img src={theme3} alt="" />
-              <div>Tail Blue</div>
-            </div>
+              <span>Tail Blue</span>
+            </button>
           </div>
         </div>
         {/* right section */}
         <div className={style.chatContainer} style={{backgroundImage: (theme == "dark" && `url(${whatsappDarkImg})` ) || (theme == "light" && `url(${whatsappLightImg})`) || (theme == "blue" && `url(${whatsappBlueImg})`)}}>
-          <div style={{display: "flex"}}>
+          <div className={style.previewMessage}>
             <img src={circleImg} alt="" />
             <h2 className={style.welcomeSms}>Hello</h2>
           </div>
-          <div style={{width: "100%", display: "flex", justifyContent: "end"}}>
-            <div className={style.chatBubble}>Hi!</div>
-          </div>
+          <div className={style.chatBubble}>Hi!</div>
         </div>
       </div>
     </>

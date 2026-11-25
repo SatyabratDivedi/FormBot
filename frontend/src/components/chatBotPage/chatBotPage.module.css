@@ -1,24 +1,38 @@
+.chatPage {
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: clamp(8px, 3vw, 24px);
+  background-color: #1f1f23;
+}
+
 .chatContainer {
   display: flex;
   flex-direction: column;
-  width: 400px;
-  margin: auto;
+  width: min(100%, 480px);
+  margin-inline: auto;
+  padding: clamp(10px, 4vw, 20px);
   border: 1px solid #ddd;
-  padding: 20px;
   border-radius: 10px;
   background-color: #f9f9f9;
 }
 
+.messages {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
 .chatBubble {
-  margin: 10px;
+  max-width: min(92%, 300px);
   padding: 10px;
   border-radius: 10px;
-  max-width: 300px;
+  overflow-wrap: anywhere;
 }
 
 .bot {
-  background-color: #f0f0f0;
   align-self: flex-start;
+  background-color: #f0f0f0;
 }
 
 .user {
@@ -31,33 +45,36 @@
 }
 
 .inputForm {
-  margin-top: 10px;
   display: flex;
-  align-items: end;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
 }
 
 .inputBox {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
   padding: 8px;
-  overflow: hidden;
+  border: 1px solid #8c8c8c;
   border-radius: 5px;
-  border: 1px solid #ccc;
-  margin-right: 10px;
+  background: transparent;
   color: black;
-  margin-right: -10px;
-  
+  font: inherit;
+  font-size: 1rem;
 }
 
 .sendButton {
-  font-size: 1.2rem;
-  width: 34px;
-  height: 30px;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  background-color: #0084ff;
-  color: white;
+  flex: 0 0 44px;
+  display: grid;
+  place-items: center;
+  height: 44px;
   border: none;
   border-radius: 5px;
+  background-color: #0084ff;
+  color: white;
+  font-size: 1.2rem;
   cursor: pointer;
 }
 
@@ -67,16 +84,14 @@
 
 .typing {
   display: flex;
-  justify-content: space-between;
-  width: 40px;
+  gap: 8px;
 }
 
 .typing span {
-  display: block;
   width: 8px;
   height: 8px;
-  background-color: #333;
   border-radius: 50%;
+  background-color: #333;
   animation: typing 1s infinite ease-in-out;
 }
 
@@ -87,15 +102,20 @@
 .typing span:nth-child(3) {
   animation-delay: 0.4s;
 }
-.imageQuestion {
-  max-width: 100%; /* Responsive */
-  height: auto; /* Maintain aspect ratio */
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  border-radius: 16px;
+
+.imageQuestion,
+.gifQuestion,
+.videoQuestion {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border-radius: 8px;
 }
 
+iframe.videoQuestion {
+  aspect-ratio: 16 / 9;
+  border: none;
+}
 
 @keyframes typing {
   0%,
@@ -110,15 +130,16 @@
 .finishContainer {
   display: flex;
   justify-content: center;
-  margin-top: 20px;
+  margin-top: 8px;
 }
 
 .finishButton {
-  padding: 10px 20px;
-  background-color: #269d42;
-  color: white;
+  min-height: 44px;
+  padding: 8px 20px;
   border: none;
   border-radius: 5px;
+  background-color: #269d42;
+  color: white;
   cursor: pointer;
 }
 
@@ -126,26 +147,26 @@
   background-color: #218838;
 }
 
-/* Flower Animation Styles */
 .flowerAnimation {
   position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  padding-inline: 10%;
-  height: 100%;
-  background-color: rgba(255, 255, 255, 0.8);
-  display: flex;
-  justify-content: center;
-  align-items: center;
   z-index: 1000;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow-y: auto;
+  padding: clamp(12px, 6vw, 48px);
+  background-color: rgb(255 255 255 / 80%);
   animation: fadeIn 1s ease-in-out;
 }
 
 .flowerMessage {
-  font-size: 2rem;
-  color: #28a745;
+  min-width: 0;
+  max-width: 42ch;
+  color: #226f34;
+  font-size: clamp(1.2rem, 4vw, 2rem);
   font-weight: bold;
+  text-align: center;
+  overflow-wrap: anywhere;
   animation: popIn 0.5s ease-out;
 }
 

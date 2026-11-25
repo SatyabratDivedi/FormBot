@@ -58,7 +58,9 @@ const Login = () => {
 
   return (
     <div className={style.signUpFormContainer}>
-      <IoMdArrowBack size={28} className={style.backIcon} onClick={() => navigate("/")} />
+      <button type="button" className={style.backIcon} onClick={() => navigate("/")} aria-label="Back to home">
+        <IoMdArrowBack size={28} />
+      </button>
       <img className={style.tringleImg} src={tringle} alt="" />
       <img className={style.Ellipse1} src={Ellipse1} alt="" />
       <img className={style.Ellipse2} src={Ellipse2} alt="" />
