@@ -2,8 +2,7 @@ import ReactDOM from "react-dom/client";
 import App from "./App.jsx";
 import "./index.css";
 import "./App.css";
-import {createBrowserRouter, RouterProvider} from "react-router-dom";
-import Register from "./components/registerAndLogin/Register.jsx";
+import {createBrowserRouter, Navigate, RouterProvider} from "react-router-dom";
 import MainDashboard from "./components/mainDashboard/MainDashboard.jsx";
 import Login from "./components/registerAndLogin/Login.jsx";
 import Folders from "./components/foldersPage/Folders.jsx";
@@ -26,7 +25,7 @@ const router = createBrowserRouter([
       },
       {
         path: "register",
-        element: <Register />,
+        element: <Navigate to="/login" replace />,
       },
       {
         path: "login",

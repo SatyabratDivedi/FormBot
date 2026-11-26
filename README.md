@@ -5,10 +5,12 @@ FormBot is a full-stack form builder that collects responses through a chatbot. 
 
 1. Copy `backend/.env.example` to the git-ignored `backend/.env.local`. Set `MONGO_URI` and generate `BETTER_AUTH_SECRET` with `openssl rand -base64 32`.
 2. In Google Cloud, create a **Web application** OAuth client. Set its authorized redirect URI to `http://localhost:5173/api/auth/callback/google` and put the client ID and secret in `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `backend/.env.local`.
-3. For a database with existing FormBot accounts, stop the old backend and run `npm --prefix backend run auth:migrate` against that database before starting the new backend. The migration keeps the user IDs, workspaces, and passwords. Legacy users sign in with email and password. New users sign up with Google.
+3. If you are upgrading a database from before Better Auth, stop the old backend and run `npm --prefix backend run auth:migrate` before starting the new backend. This normalizes legacy email addresses and preserves workspace ownership.
 4. Run `npm --prefix backend run dev` and `npm --prefix frontend run dev` in separate terminals. Open `http://localhost:5173`.
 
 In production, set these variables on the backend. Use the public frontend origin for `BETTER_AUTH_URL` and register that origin plus `/api/auth/callback/google` with Google. The frontend's `/api` rewrite sends API and auth requests to the backend. Set `MONGO_USE_TRANSACTIONS=true` for a MongoDB replica set or sharded cluster.
+
+Use **Sign in with Google** for both new and returning users. To access a legacy workspace, sign in with the verified Gmail or Google Workspace address that matches the existing FormBot account. [Google email ownership verification](https://developers.google.com/identity/sign-in/web/backend-auth)
 
 ## Form Bot AI
 

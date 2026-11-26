@@ -15,7 +15,6 @@
   "dependencies": {
     "@better-auth/mongo-adapter": "^1.7.28",
     "@google/genai": "^3.6.1",
-    "bcrypt": "^5.1.1",
     "better-auth": "^1.7.28",
     "dotenv": "^16.4.5",
     "express": "^4.21.0",

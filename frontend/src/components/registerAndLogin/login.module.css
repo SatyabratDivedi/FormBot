@@ -1,4 +1,4 @@
-.signUpFormContainer {
+.loginPage {
   position: relative;
   isolation: isolate;
   display: flex;
@@ -54,30 +54,10 @@
   width: min(11%, 115px);
 }
 
-.signUpForm {
+.loginContent {
   width: min(100%, 400px);
   padding: clamp(0px, 4vw, 36px);
   background-color: #18181b;
-}
-
-.formGroup {
-  margin-bottom: clamp(14px, 3vw, 20px);
-}
-
-.formGroup label {
-  display: block;
-  margin-bottom: 5px;
-}
-
-.formGroupBorder {
-  width: 100%;
-  min-height: 44px;
-  padding: 9px 12px;
-  border: 1px solid #ccc;
-  border-radius: 14px;
-  background-color: transparent;
-  color: white;
-  font: inherit;
 }
 
 .authTitle {
@@ -87,24 +67,9 @@
 }
 
 .error {
-  margin-top: 5px;
+  margin-top: 12px;
   color: #ff6161;
-}
-
-.signUpButton {
-  width: 100%;
-  min-height: 44px;
-  padding: 8px;
-  border: none;
-  border-radius: 14px;
-  background-color: #007bff;
-  color: white;
-  font: inherit;
-  cursor: pointer;
-}
-
-.signUpButton:hover {
-  background-color: #0056b3;
+  text-align: center;
 }
 
 .googleButton {
@@ -127,31 +92,9 @@
   background: #f1f4f9;
 }
 
-.googleButton:disabled,
-.signUpButton:disabled {
+.googleButton:disabled {
   opacity: 0.7;
   cursor: wait;
-}
-
-.separator {
-  margin: 18px 0;
-  text-align: center;
-  color: #c7c7ce;
-}
-
-.loginLink {
-  margin-top: 20px;
-  text-align: center;
-  line-height: 1.5;
-}
-
-.loginLink a {
-  color: #71adff;
-  text-decoration: none;
-}
-
-.loginLink a:hover {
-  text-decoration: underline;
 }
 
 @media (max-width: 650px), (max-height: 540px) {
@@ -161,7 +104,7 @@
     display: none;
   }
 
-  .signUpForm {
+  .loginContent {
     padding: 0;
   }
 }

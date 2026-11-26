@@ -1,88 +1,62 @@
 import {useState} from "react";
-import style from "./register.module.css";
-import {Link, useNavigate} from "react-router-dom";
+import {Link, useSearchParams} from "react-router-dom";
 import {IoMdArrowBack} from "react-icons/io";
 import {FcGoogle} from "react-icons/fc";
 import Ellipse2 from "./../../assets/Ellipse2.png";
 import Ellipse1 from "./../../assets/Ellipse1.png";
 import tringle from "./../../assets/tringle.png";
-import toast from "react-hot-toast";
 import {authClient} from "../../lib/authClient";
-import {useGoogleAuth} from "./useGoogleAuth";
+import style from "./login.module.css";
+
+const failureMessage = "Could not sign in with Google. Please try again.";
+const callbackErrors = new Map([
+  ["account_not_linked", "Could not link this Google account to your FormBot workspace. Use the Gmail or Google Workspace address associated with your account."],
+  ["access_denied", "Google sign-in was canceled. You can try again."],
+]);
 
 const Login = () => {
-  const navigate = useNavigate();
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const [searchParams] = useSearchParams();
   const [isSigningIn, setIsSigningIn] = useState(false);
-  const google = useGoogleAuth();
+  const [error, setError] = useState(() => {
+    const callbackError = searchParams.get("error");
+    return callbackError ? callbackErrors.get(callbackError) ?? failureMessage : "";
+  });
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  async function signInWithGoogle() {
     setIsSigningIn(true);
+    setError("");
     try {
-      const {error} = await authClient.signIn.email({email: email.trim(), password});
-      if (error) {
-        toast.error(error.message || "Could not sign in.");
-        return;
-      }
-      navigate("/");
+      const origin = window.location.origin;
+      const {error: signInError} = await authClient.signIn.social({
+        provider: "google",
+        callbackURL: new URL("/", origin).href,
+        newUserCallbackURL: new URL("/folder/main", origin).href,
+        errorCallbackURL: new URL("/login", origin).href,
+      });
+      if (!signInError) return;
+      setError(signInError.code === "PROVIDER_NOT_FOUND" ? "Google sign-in is currently unavailable." : failureMessage);
     } catch {
-      toast.error("Could not sign in. Please try again.");
-    } finally {
-      setIsSigningIn(false);
+      setError(failureMessage);
     }
-  };
+    setIsSigningIn(false);
+  }
 
   return (
-    <div className={style.signUpFormContainer}>
-      <button type="button" className={style.backIcon} onClick={() => navigate("/")} aria-label="Back to home">
+    <main className={style.loginPage}>
+      <Link to="/" className={style.backIcon} aria-label="Back to home">
         <IoMdArrowBack size={28} />
-      </button>
+      </Link>
       <img className={style.tringleImg} src={tringle} alt="" />
       <img className={style.Ellipse1} src={Ellipse1} alt="" />
       <img className={style.Ellipse2} src={Ellipse2} alt="" />
-      <form onSubmit={handleSubmit} className={style.signUpForm}>
-        <h1 className={style.authTitle}>Sign in</h1>
-        <button type="button" className={style.googleButton} onClick={google.continueWithGoogle} disabled={google.isPending || isSigningIn}>
-          <FcGoogle size={20} aria-hidden="true" /> {google.isPending ? "Connecting…" : "Sign in with Google"}
+      <div className={style.loginContent}>
+        <h1 className={style.authTitle}>Sign in to FormBot</h1>
+        <button type="button" className={style.googleButton} onClick={signInWithGoogle} disabled={isSigningIn}>
+          <FcGoogle size={20} aria-hidden="true" /> {isSigningIn ? "Connecting…" : "Sign in with Google"}
         </button>
-        {google.error && <p className={style.error} role="alert">{google.error}</p>}
-        <p className={style.separator}>or sign in with email</p>
-        <div className={style.formGroup}>
-          <label htmlFor="email">Email</label>
-          <input
-            type="email"
-            placeholder="Enter your email"
-            id="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            autoComplete="email"
-            required
-            className={style.formGroupBorder}
-          />
-        </div>
-        <div className={style.formGroup}>
-          <label htmlFor="password">Password</label>
-          <input
-            type="password"
-            placeholder="***********"
-            id="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            autoComplete="current-password"
-            required
-            className={style.formGroupBorder}
-          />
-        </div>
-        <button type="submit" className={style.signUpButton} disabled={isSigningIn || google.isPending}>
-          {isSigningIn ? "Signing in…" : "Sign in"}
-        </button>
-        <p className={style.loginLink}>
-          New to FormBot? <Link to="/register">Sign up</Link>
-        </p>
-      </form>
-    </div>
+        {error && <p className={style.error} role="alert">{error}</p>}
+      </div>
+    </main>
   );
 };
 
