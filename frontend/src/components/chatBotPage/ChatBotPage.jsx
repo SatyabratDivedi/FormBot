@@ -1,231 +1,226 @@
-import {useState, useEffect} from "react";
-import styles from "./chatBotPage.module.css";
-import {FiSend} from "react-icons/fi";
+import {useEffect, useRef, useState} from "react";
+import PropTypes from "prop-types";
+import {FiCheckCircle, FiMessageSquare, FiSend} from "react-icons/fi";
 import {useParams} from "react-router-dom";
-import Cookies from 'js-cookie';
+import styles from "./chatBotPage.module.css";
 
-const ChatBot = () => {
-  const [botArray, setBotArray] = useState([]);
-  const [botDetails, setBotDetail] = useState();
+const inputTypes = {
+  Email: "email",
+  Date: "date",
+  Number: "number",
+  Phone: "tel",
+  Rating: "range",
+  URL: "url",
+};
+
+const inputPlaceholders = {
+  Email: "name@example.com",
+  URL: "https://example.com",
+};
+
+function youtubeVideoId(value) {
+  try {
+    const url = new URL(value);
+    if (url.hostname === "youtu.be") return url.pathname.split("/")[1];
+    if (["youtube.com", "www.youtube.com", "m.youtube.com"].includes(url.hostname)) {
+      return url.searchParams.get("v") || url.pathname.split("/")[2];
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+function Question({type, value}) {
+  if (type === "Image" || type === "GIF") return <img src={value} alt="Question" width={240} className={styles.imageQuestion} />;
+  if (type !== "Video") return value;
+
+  const videoId = youtubeVideoId(value);
+  return videoId ? (
+    <iframe src={`https://www.youtube.com/embed/${encodeURIComponent(videoId)}`} width={240} className={styles.videoQuestion} title="YouTube video" allowFullScreen />
+  ) : (
+    <video src={value} controls width={240} className={styles.videoQuestion} />
+  );
+}
+
+Question.propTypes = {type: PropTypes.string, value: PropTypes.string};
+
+function BotMessage({children}) {
+  return (
+    <div className={styles.botMessage}>
+      <span className={styles.botIcon} aria-hidden="true"><FiMessageSquare /></span>
+      <div className={styles.botBubble}>{children}</div>
+    </div>
+  );
+}
+
+BotMessage.propTypes = {children: PropTypes.node};
+
+function Typing({label = "Loading question"}) {
+  return (
+    <BotMessage>
+      <div className={styles.typing} role="status" aria-label={label}>
+        <span aria-hidden="true" /><span aria-hidden="true" /><span aria-hidden="true" />
+      </div>
+    </BotMessage>
+  );
+}
+
+Typing.propTypes = {label: PropTypes.string};
+
+function ChatBot({botId}) {
+  const [form, setForm] = useState(null);
   const [responses, setResponses] = useState([]);
-  const [currentIndex, setCurrentIndex] = useState(0);
-  const [isBotTyping, setIsBotTyping] = useState(false);
-  const [userInput, setUserInput] = useState("");
-  const [isUserInputVisible, setIsUserInputVisible] = useState(false);
-  const [isFinished, setIsFinished] = useState(false);
-  const [consecutiveInputs, setConsecutiveInputs] = useState(0);
-  const [showCongrats, setShowCongrats] = useState(false);
-  const [formId, setFormId] = useState();
-  const param = useParams();
-  const tokenId = Cookies.get('tokenId');
-  
-  const saveBotResponseFn = async () => {
+  const [index, setIndex] = useState(0);
+  const [answer, setAnswer] = useState("");
+  const [submission, setSubmission] = useState({busy: false, error: "", id: ""});
+  const [loadError, setLoadError] = useState("");
+  const transcriptRef = useRef(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    async function load() {
+      try {
+        const response = await fetch(`/api/bot_form_details/${botId}`, {signal: controller.signal});
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.msg);
+        setForm(result);
+      } catch {
+        if (!controller.signal.aborted) setLoadError("This form could not be loaded.");
+      }
+    }
+    load();
+    return () => controller.abort();
+  }, [botId]);
+
+  const current = form?.botArr[index];
+  const label = current?.category === "Input" ? current.value?.trim() : "";
+  const isRating = current?.type === "Rating";
+  const finished = form?.botArr.length > 0 && !current;
+  const totalInputs = form?.botArr.filter(({category}) => category === "Input").length ?? 0;
+  const answered = responses.filter(({category}) => category === "Input").length;
+
+  useEffect(() => {
+    if (current?.category !== "Bubble") return;
+    const timer = setTimeout(() => {
+      setResponses((previous) => [...previous, {category: "Bubble", type: current.type, value: current.value}]);
+      setIndex((previous) => previous + 1);
+    }, 650);
+    return () => clearTimeout(timer);
+  }, [current]);
+
+  useEffect(() => {
+    const transcript = transcriptRef.current;
+    if (transcript) transcript.scrollTop = transcript.scrollHeight;
+  }, [form, index]);
+
+  function submitAnswer(event) {
+    event.preventDefault();
+    const value = answer.trim() || (isRating ? "3" : "");
+    if (!value) return;
+    setResponses((previous) => [...previous, {category: "Input", value, label: label || undefined}]);
+    setAnswer("");
+    setIndex((previous) => previous + 1);
+  }
+
+  async function finish() {
+    if (submission.busy || submission.id) return;
+    setSubmission({busy: true, error: "", id: ""});
     try {
-      const res = await fetch(`https://form-bot-backend1.vercel.app/api/bot_response_save/${param.botId}`, {
+      const response = await fetch(`/api/bot_response_save/${botId}`, {
         method: "POST",
-        headers: {
-          'Authorization': tokenId,
-          "Content-Type": "application/json",
-        },
-        credentials: "include",
+        headers: {"Content-Type": "application/json"},
         body: JSON.stringify({responses}),
       });
-      const result = await res.json();
-      if (res.ok) {
-        setFormId(result.formId);
-        setShowCongrats(true);
-      }
-    } catch (error) {
-      console.log(error);
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.msg);
+      setSubmission({busy: false, error: "", id: result.formId});
+    } catch {
+      setSubmission({busy: false, error: "Your response could not be submitted. Try again.", id: ""});
     }
-  };
-
-  const fetchBotDetails = async () => {
-    try {
-      const res = await fetch(`https://form-bot-backend1.vercel.app/api/bot_form_details/${param.botId}`);
-      const result = await res.json();
-      setBotArray(result?.botArr);
-      setBotDetail(result);
-    } catch (error) {
-      console.error("Error fetching bot details:", error);
-    }
-  };
-  useEffect(() => {
-    fetchBotDetails();
-  }, []);
-
-  useEffect(() => {
-    if (botArray.length > 0) {
-      setCurrentIndex(0); // This will trigger the showNextItem function
-    }
-  }, [botArray]);
-
-  useEffect(() => {
-    const showNextItem = () => {
-      if (currentIndex < botArray.length) {
-        const currentItem = botArray[currentIndex];
-
-        if (currentItem.category === "Bubble") {
-          setIsBotTyping(true);
-          setTimeout(() => {
-            setResponses((prev) => [
-              ...prev,
-              {
-                category: "Bubble",
-                type: currentItem.type,
-                value: currentItem.value,
-              },
-            ]);
-            setIsBotTyping(false);
-            // Move to the next item
-            setCurrentIndex((prevIndex) => prevIndex + 1);
-            setConsecutiveInputs(0); // Reset consecutive inputs count
-          }, 1000);
-        } else if (currentItem.category === "Input") {
-          setIsUserInputVisible(true);
-          setConsecutiveInputs((prev) => prev + 1);
-        }
-      } else {
-        setIsFinished(true);
-      }
-    };
-
-    if (botArray.length > 0) {
-      showNextItem();
-    }
-  }, [currentIndex, botArray]);
-
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    if (userInput.trim() === "") return;
-
-    // Add user's answer to responses
-    setResponses((prev) => [...prev, {category: "Input", value: userInput}]);
-    setUserInput("");
-    setIsUserInputVisible(false);
-
-    // Move to the next item
-    setCurrentIndex((prevIndex) => prevIndex + 1);
-
-    // If there are more consecutive inputs, keep the input visible
-    if (consecutiveInputs > 1) {
-      setConsecutiveInputs((prev) => prev - 1);
-      setIsUserInputVisible(true);
-    } else {
-      setConsecutiveInputs(0);
-    }
-  };
-
-  const getInputType = (type) => {
-    switch (type) {
-      case "Email":
-        return "email";
-      case "Date":
-        return "date";
-      case "Number":
-        return "number";
-      case "Phone":
-        return "tel";
-      case "Rating":
-        return "range";
-      default:
-        return "text";
-    }
-  };
+  }
 
   return (
-    <div className={styles.chatPage}>
-      <div className={styles.chatContainer} style={{background: (botDetails?.theme == "dark" && "#171923") || (botDetails?.theme == "light" && "white") || (botDetails?.theme == "blue" && "#508c9b")}}>
-        {botArray?.length == 0 ? (
-          <div className={`${styles.chatBubble} ${styles.bot}`}>
-            <div className={styles.typing}>
-              <span></span>
-              <span></span>
-              <span></span>
-            </div>
+    <div className={styles.chatPage} data-theme={form?.theme || "light"}>
+      <main className={styles.chatContainer} aria-labelledby="chat-title">
+        <header className={styles.chatHeader}>
+          <span className={styles.headerIcon} aria-hidden="true"><FiMessageSquare /></span>
+          <div className={styles.heading}>
+            <h1 className={styles.formName} id="chat-title">{form?.botName || "Form"}</h1>
+            {totalInputs > 0 && <p className={styles.progressText}>{answered} of {totalInputs} answered</p>}
           </div>
-        ) : (
+          {totalInputs > 0 && <progress className={styles.progressBar} value={answered} max={totalInputs} aria-hidden="true" />}
+        </header>
+        <div className={styles.transcript} ref={transcriptRef} role="log" aria-label="Form conversation" tabIndex={0}>
           <div className={styles.messages}>
-            {responses?.map((item, index) => (
-              <div key={index} className={`${styles.chatBubble} ${item.category === "Bubble" ? styles.bot : styles.user}`}>
-                {item.category === "Bubble" ? (
-                  <div>
-                    {item.type === "Image" && <img src={item.value} alt="Question" height={200} width={200} className={styles.imageQuestion} />}
-                    {item.type === "Video" &&
-                      (item.value.includes("youtube.com") || item.value.includes("youtu.be") ? (
-                        <iframe
-                          src={`https://www.youtube.com/embed/${new URL(item.value).searchParams.get("v") || item.value.split("/").pop()}`}
-                          height={200}
-                          width={200}
-                          className={styles.videoQuestion}
-                          frameBorder="0"
-                          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                          allowFullScreen
-                          title="YouTube video"
-                        ></iframe>
-                      ) : (
-                        <video src={item.value} controls height={200} width={200} className={styles.videoQuestion} />
-                      ))}
-                    {item.type === "GIF" && <img src={item.value} alt="Question" height={200} width={200} className={styles.gifQuestion} />}
-                    {item.type === "Text" && item.value}
-                  </div>
-                ) : (
-                  <p className={styles.userAnswer}>{item.value}</p>
-                )}
+            {loadError && <p role="alert" className={styles.error}>{loadError}</p>}
+            {!form && !loadError && <Typing label="Loading form" />}
+            {form && !form.botArr.length && <p className={styles.empty}>This form has no questions yet.</p>}
+            {responses.map((item, i) => item.category === "Bubble" ? (
+              <BotMessage key={i}><Question {...item} /></BotMessage>
+            ) : (
+              <div key={i} className={styles.userBubble}>
+                {item.label && <span className={styles.answerLabel}>{item.label}</span>}
+                <p className={styles.userAnswer}>{item.value}</p>
               </div>
             ))}
-            {isBotTyping && (
-              <div className={`${styles.chatBubble} ${styles.bot}`}>
-                <div className={styles.typing}>
-                  <span></span>
-                  <span></span>
-                  <span></span>
+            {current?.category === "Bubble" && <Typing />}
+          </div>
+        </div>
+        {current?.category === "Input" && (
+          <form onSubmit={submitAnswer} className={styles.composer} key={index}>
+            <div className={styles.composerHeading}>
+              <label className={styles.inputLabel} htmlFor="form-answer">{label || "Your answer"}</label>
+              {isRating && <output className={styles.ratingValue} htmlFor="form-answer">{answer || "3"} / 5</output>}
+            </div>
+            <div className={styles.inputRow}>
+              {current.type === "Paragraph" ? (
+                <textarea id="form-answer" placeholder="Type your answer…" rows={2} required value={answer} onChange={(event) => setAnswer(event.target.value)} className={styles.inputBox} />
+              ) : (
+                <input
+                  id="form-answer"
+                  type={inputTypes[current.type] || "text"}
+                  required
+                  value={isRating ? answer || "3" : answer}
+                  onChange={(event) => setAnswer(event.target.value)}
+                  placeholder={inputPlaceholders[current.type] || "Type your answer…"}
+                  min={isRating ? 1 : undefined}
+                  max={isRating ? 5 : undefined}
+                  className={styles.inputBox}
+                />
+              )}
+              <button type="submit" className={styles.sendButton} aria-label="Send answer" disabled={!isRating && !answer.trim()}><FiSend aria-hidden="true" /></button>
+            </div>
+          </form>
+        )}
+        {finished && (
+          <footer className={styles.composer}>
+            {submission.id ? (
+              <div className={styles.success} role="status">
+                <FiCheckCircle aria-hidden="true" />
+                <div>
+                  <strong>Response submitted</strong>
+                  <p>Response ID {submission.id}</p>
                 </div>
               </div>
-            )}
-            {isUserInputVisible && (
-              <form onSubmit={handleSubmit} className={styles.inputForm}>
-                <>
-                  <input
-                    autoFocus
-                    type={getInputType(botArray[currentIndex].type)}
-                    value={userInput}
-                    onChange={(e) => setUserInput(e.target.value)}
-                    placeholder={`Enter your ${botArray[currentIndex].type.toLowerCase()}`}
-                    style={{color: (botDetails?.theme == "dark" && "white") || (botDetails?.theme == "light" && "black") || (botDetails?.theme == "blue" && "white")}}
-                    className={styles.inputBox}
-                    min={botArray[currentIndex].type === "Rating" ? "1" : undefined}
-                    max={botArray[currentIndex].type === "Rating" ? "5" : undefined}
-                  />
-                  <button type="submit" className={styles.sendButton} aria-label="Send answer">
-                    <FiSend />
-                  </button>
-                </>
-              </form>
-            )}
-            {isFinished && (
-              <div className={styles.finishContainer}>
-                <button
-                  className={styles.finishButton}
-                  onClick={() => {
-                    saveBotResponseFn();
-                   
-                  }}
-                >
-                  Finish
+            ) : (
+              <div className={styles.finishActions}>
+                {submission.error && <p role="alert" className={styles.error}>{submission.error}</p>}
+                <button type="button" className={styles.finishButton} disabled={submission.busy} onClick={finish}>
+                  {submission.busy ? "Submitting…" : "Finish"}
                 </button>
               </div>
             )}
-            {showCongrats && (
-              <div className={styles.flowerAnimation}>
-                <div className={styles.flowerMessage}>🎉 Submitted, Your Form Id is:- {formId} 🎉</div>
-              </div>
-            )}
-          </div>
+          </footer>
         )}
-      </div>
+      </main>
     </div>
   );
-};
+}
 
-export default ChatBot;
+ChatBot.propTypes = {botId: PropTypes.string.isRequired};
+
+export default function ChatBotPage() {
+  const {botId} = useParams();
+  return <ChatBot key={botId} botId={botId} />;
+}

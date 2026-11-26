@@ -1,4 +1,4 @@
-const mongoose = require("mongoose");
+import mongoose from "mongoose";
 
 const botSchema = new mongoose.Schema({
   botName: String,
@@ -23,4 +23,4 @@ const botSchema = new mongoose.Schema({
 });
 
 const botModel = mongoose.model("bot", botSchema);
-module.exports = botModel;
+export default botModel;

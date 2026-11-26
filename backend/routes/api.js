@@ -1,90 +1,49 @@
-const express = require("express");
+import express from "express";
+import {fromNodeHeaders} from "better-auth/node";
+import userModel from "../models/userSchema.js";
+import folderModel from "../models/folderSchema.js";
+import botModel from "../models/botSchema.js";
+import botResponseModel from "../models/botResponseSchema.js";
+import {generateForm} from "../formAssistant.js";
+
 const route = express.Router();
-const userModel = require("../models/userSchema");
-const folderModel = require("../models/folderSchema");
-const bcrypt = require("bcrypt");
-const jwt = require("jsonwebtoken");
-const botModel = require("../models/botSchema");
-const botResponseModel = require("../models/botResponseSchema");
 
-// Register API
-route.post("/register", async (req, res) => {
-  const {name, email, password, confirmPassword} = req.body;
-  console.log("name, email, password, confirmPassword: ", name, email, password, confirmPassword);
-  const findExistUser = await userModel.findOne({email});
-  if (!name || !email || !password || !confirmPassword) return res.status(400).json({msg: "All fields are required"});
-  if (password !== confirmPassword) return res.status(400).json({msg: "Passwords must be same"});
-  if (findExistUser) return res.status(409).json({msg: "This email is already exist"});
+async function checkAuth(req, res, next) {
+  const auth = req.app.locals.auth;
+  if (req.method !== "GET" && req.method !== "HEAD" && req.get("origin") !== auth.options.baseURL) {
+    return res.status(403).json({msg: "Invalid request origin"});
+  }
 
   try {
-    const hashPassword = await bcrypt.hash(password, 10);
-    await new userModel({name, email, password: hashPassword}).save();
-    console.log("New user created");
-    return res.status(201).json({msg: "New user created"});
+    const {response, headers} = await auth.api.getSession({
+      headers: fromNodeHeaders(req.headers),
+      returnHeaders: true,
+    });
+    for (const cookie of headers.getSetCookie()) res.append("Set-Cookie", cookie);
+    if (!response?.user) return res.status(401).json({msg: "Unauthorized"});
+    req.loginUser = {_id: response.user.id, name: response.user.name};
+    next();
   } catch (error) {
-    console.log(error);
-    return res.status(500).json({msg: "Internal Server Error"});
+    next(error);
   }
-});
+}
 
-// Login API
-route.post("/login", async (req, res) => {
-  const {email, password} = req.body;
-  const findExistUser = await userModel.findOne({email});
-  if (!findExistUser) return res.status(400).json({msg: "User not found"});
-  try {
-    const isMatch = await bcrypt.compare(password, findExistUser.password);
-    if (isMatch) {
-      const findFirstFolder = await folderModel.find({folderName: "main", whichUser: findExistUser._id});
-      const tokenId = jwt.sign({user: findExistUser}, process.env.JWT_SECRET, {expiresIn: "24h"});
-      if (findFirstFolder.length == 0) {
-        try {
-          const newFolder = await new folderModel({folderName: "main", whichUser: findExistUser._id}).save();
-          console.log("newFolder: ", newFolder);
-          findExistUser.folders.push(newFolder._id);
-          await findExistUser.save();
-          console.log("User updated with new folder ID");
-        } catch (error) {
-          console.error("Error creating new folder or updating user:", error);
-        }
-      }
-      return res.status(200).json({msg: "Sign in successfully", tokenId});
-    } else {
-      return res.status(400).json({msg: "Invalid password"});
-    }
-  } catch (error) {
-    console.log(error);
-    return res.status(500).json({msg: "Internal Server Error"});
-  }
-});
+async function findOwnedBot(botId, userId) {
+  const folder = await folderModel.findOne({whichUser: userId, allBots: botId}).select("_id");
+  return folder && botModel.findOne({_id: botId, whichFolder: folder._id});
+}
 
-// Logout API
-route.post("/logout", checkAuth, (req, res) => {
-  try {
-    if (req.loginUser) {
-      console.log("logout successfully");
-      return res.status(200).json({msg: "Logout Successfully"});
-    }
-    return res.status(200).json({msg: "something wrong"});
-  } catch (error) {
-    console.log(error);
-    return res.status(500).json({msg: "Internal Server Error"});
-  }
-});
+route.post("/form_assistant", checkAuth, generateForm);
 
 //create folder API
 route.post("/create_folder", checkAuth, async (req, res) => {
-  const findUserAllFolders = await folderModel.find({whichUser: req.loginUser._id});
-  const findLoginUser = await userModel.findOne({_id: req.loginUser._id});
-  console.log(findLoginUser);
-  console.log(req.body.folderName);
   try {
+    const findUserAllFolders = await folderModel.find({whichUser: req.loginUser._id});
     const isFolderNameExist = await folderModel.findOne({whichUser: req.loginUser._id, folderName: req.body.folderName});
     if (isFolderNameExist) return res.status(409).json({msg: "folder name already exist"});
     if (req.body.folderName !== "") {
-      const newFolder = await new folderModel({folderName: req.body.folderName, whichUser: findLoginUser._id}).save();
-      findLoginUser.folders.push(newFolder._id);
-      await findLoginUser.save();
+      const newFolder = await folderModel.create({folderName: req.body.folderName, whichUser: req.loginUser._id});
+      await userModel.updateOne({_id: req.loginUser._id}, {$addToSet: {folders: newFolder._id}});
     }
     return res.status(200).json({allFolder: findUserAllFolders});
   } catch (error) {
@@ -96,6 +55,15 @@ route.post("/create_folder", checkAuth, async (req, res) => {
 //get all folder API
 route.get("/get_folder_details", checkAuth, async (req, res) => {
   try {
+    const userId = req.loginUser._id;
+    const existingMain = await folderModel.findOne({whichUser: userId, folderName: "main"}).select("_id");
+    // Reuse the user ID for new main folders so simultaneous first visits share one folder.
+    const mainFolder = existingMain || await folderModel.findOneAndUpdate(
+      {_id: userId},
+      {$setOnInsert: {whichUser: userId, folderName: "main"}},
+      {upsert: true, new: true},
+    ).select("_id");
+    await userModel.updateOne({_id: userId, folders: {$ne: mainFolder._id}}, {$addToSet: {folders: mainFolder._id}});
     const findUserFolders = await folderModel.find({whichUser: req.loginUser._id}).populate("allBots");
     return res.status(200).json({allFolder: findUserFolders, user: req.loginUser});
   } catch (error) {
@@ -122,7 +90,7 @@ route.get("/bot_details/:folderName/:botName", checkAuth, async (req, res) => {
 //get bot details by botId- API
 route.get("/bot_form_details/:botId", async (req, res) => {
   try {
-    const findBot = await botModel.findById(req.params.botId);
+    const findBot = await botModel.findById(req.params.botId).select("botName theme botArr");
     if (!findBot) return res.status(404).json({msg: "bot not found"});
     return res.status(200).json(findBot);
   } catch (error) {
@@ -134,12 +102,14 @@ route.get("/bot_form_details/:botId", async (req, res) => {
 //delete folder and after it would delete from user model also API
 route.delete("/delete_folder/:folderId", checkAuth, async (req, res) => {
   try {
-    const deleteFolder = await folderModel.findOneAndDelete({_id: req.params.folderId});
+    const deleteFolder = await folderModel.findOneAndDelete({
+      _id: req.params.folderId,
+      whichUser: req.loginUser._id,
+      folderName: {$ne: "main"},
+    });
     if (!deleteFolder) return res.status(404).json({msg: "Folder not found"});
     await botModel.deleteMany({whichFolder: req.params.folderId});
-    const findLoginUser = await userModel.findOne({_id: req.loginUser._id});
-    findLoginUser.folders = findLoginUser.folders.filter((folder) => folder.toString() !== req.params.folderId);
-    await findLoginUser.save();
+    await userModel.updateOne({_id: req.loginUser._id}, {$pull: {folders: deleteFolder._id}});
     return res.status(200).json({msg: "folder delete successfully"});
   } catch (error) {
     console.log(error);
@@ -161,11 +131,9 @@ route.post("/save_bot", checkAuth, async (req, res) => {
       botArr: data.botArr,
       whichFolder: findFolder._id,
     });
-    console.log(newBot);
     await newBot.save();
     findFolder.allBots.push(newBot._id);
     await findFolder.save();
-    console.log("saveBotInFolder", findFolder);
     return res.status(200).json({msg: "bot saved successfully"});
   } catch (error) {
     console.log(error);
@@ -178,12 +146,9 @@ route.post("/bot_response_save/:botId", async (req, res) => {
   try {
     const findBot = await botModel.findById(req.params.botId);
     if (!findBot) return res.status(404).json({msg: "bot not found"});
-    console.log("findBot: ", findBot);
     const savedBotResponse = await new botResponseModel({botResponseArr: req.body.responses, whichBot: req.params.botId}).save();
-    console.log("savedBotResponse: ", savedBotResponse);
     findBot.botResponse.push(savedBotResponse._id);
     await findBot.save();
-    console.log("findBot: ", findBot);
     return res.status(200).json({msg: "you response has been saved", formId:savedBotResponse._id});
   } catch (error) {
     console.log(error);
@@ -194,13 +159,15 @@ route.post("/bot_response_save/:botId", async (req, res) => {
 //bot update API
 route.patch("/bot_update/:botId", checkAuth, async (req, res) => {
   try {
-    const findBot = await botModel.findById(req.params.botId);
+    const findBot = await findOwnedBot(req.params.botId, req.loginUser._id);
     if (!findBot) return res.status(404).json({msg: "Bot not found"});
-    if (findBot.botName !== req.body.botName) {
-      const isBotNameExist = await botModel.findOne({botName: req.body.botName});
+    const {botName, theme, botArr} = req.body;
+    if (botName !== undefined && findBot.botName !== botName) {
+      const isBotNameExist = await botModel.findOne({whichFolder: findBot.whichFolder, botName});
       if (isBotNameExist) return res.status(409).json({msg: "bot name already exist"});
     }
-    const findUpdatedBot = await botModel.findByIdAndUpdate(findBot._id, req.body, {new: true});
+    findBot.set({botName: botName ?? findBot.botName, theme: theme ?? findBot.theme, botArr: botArr ?? findBot.botArr});
+    const findUpdatedBot = await findBot.save();
     return res.status(200).json({msg: "Bot Updated Successfully", updatedBot: findUpdatedBot});
   } catch (error) {
     console.log(error);
@@ -211,11 +178,10 @@ route.patch("/bot_update/:botId", checkAuth, async (req, res) => {
 //delete bot and after bot delete that bot Id also deleted from folderModel API
 route.delete("/bot_delete/:botId", checkAuth, async (req, res) => {
   try {
-    const findBot = await botModel.findByIdAndDelete(req.params.botId);
+    const findBot = await findOwnedBot(req.params.botId, req.loginUser._id);
     if (!findBot) return res.status(404).json({msg: "Bot not found"});
-    const findFolder = await folderModel.findOne({folderName: req.body.folderName, whichUser: req.loginUser._id});
-    findFolder.allBots = findFolder.allBots.filter((botId) => botId.toString() !== req.params.botId);
-    await findFolder.save();
+    await findBot.deleteOne();
+    await folderModel.updateOne({_id: findBot.whichFolder}, {$pull: {allBots: findBot._id}});
     return res.status(200).json({msg: "Bot deleted Successfully"});
   } catch (error) {
     console.log(error);
@@ -224,35 +190,16 @@ route.delete("/bot_delete/:botId", checkAuth, async (req, res) => {
 });
 
 //send bot response details API
-route.get("/get_bot_response/:botId", async (req, res) => {
+route.get("/get_bot_response/:botId", checkAuth, async (req, res) => {
   try {
-    const findBotResponse = await botModel.findById(req.params.botId).populate("botResponse");
-    if (!findBotResponse) return res.status(404).json({msg: "bot not found"});
-    return res.status(200).json({msg: "response deliver success", botResponse: findBotResponse.botResponse});
+    const bot = await findOwnedBot(req.params.botId, req.loginUser._id);
+    if (!bot) return res.status(404).json({msg: "bot not found"});
+    await bot.populate("botResponse");
+    return res.status(200).json({msg: "response deliver success", botResponse: bot.botResponse});
   } catch (error) {
     console.log(error);
     return res.status(500).json({msg: "Internal Server Error"});
   }
 });
 
-//check auth via jwt
-function checkAuth(req, res, next) {
-  const token = req.headers['authorization'];
-  console.log(token);
-  if (!token) return res.status(401).json({msg: "Unauthorized"});
-  try {
-    const user = jwt.verify(token, process.env.JWT_SECRET);
-    req.loginUser = user.user;
-    next();
-  } catch (error) {
-    return res.status(401).json({msg: "Unauthorized"});
-  }
-}
-
-
-//check is login
-route.get("/isLoginCheck", checkAuth, (req, res) => {
-  return res.status(200).json({msg: "You are authenticated", user: req.loginUser});
-});
-
-module.exports = route;
+export default route;

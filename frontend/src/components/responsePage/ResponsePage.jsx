@@ -5,39 +5,33 @@ import toast from "react-hot-toast";
 import {useParams} from "react-router-dom";
 import {RxCross2} from "react-icons/rx";
 import Skeleton, {SkeletonTheme} from "react-loading-skeleton";
-import Cookies from 'js-cookie';
 
 const ResponsePage = () => {
-  const tokenId = Cookies.get('tokenId');
   const param = useParams();
   const [responseData, setResponseData] = useState([]);
   const [skeleton, setSkeleton] = useState(true);
   const [showPopUp, setShowPopUp] = useState(false);
   const [showDataDetails, setShowDataDetails] = useState([]);
 
-  const fetchFolderFn = async () => {
-    try {
-      const res = await fetch(`https://form-bot-backend1.vercel.app/api/get_bot_response/${param.botId}/`, {
-        method: "GET",
-        headers: {
-          'Authorization': tokenId,
-        },
-        credentials: "include",
-      });
-      const result = await res.json();
-      if (res.ok) {
-        setResponseData(result.botResponse);
-        setSkeleton(false);
-      }
-    } catch (error) {
-      toast.error(error.message, {duration: 1000});
-      console.log(error.message);
-    }
-  };
-
   useEffect(() => {
-    fetchFolderFn();
-  }, []);
+    const controller = new AbortController();
+    async function fetchResponses() {
+      setSkeleton(true);
+      setResponseData([]);
+      try {
+        const res = await fetch(`/api/get_bot_response/${param.botId}`, {signal: controller.signal});
+        const result = await res.json();
+        if (!res.ok) throw new Error(result.msg);
+        setResponseData(result.botResponse);
+      } catch (error) {
+        if (!controller.signal.aborted) toast.error(error.message, {duration: 1000});
+      } finally {
+        if (!controller.signal.aborted) setSkeleton(false);
+      }
+    }
+    fetchResponses();
+    return () => controller.abort();
+  }, [param.botId]);
 
   const dateFormate = (createdAtDate) => {
     const date = new Date(createdAtDate);
@@ -46,6 +40,8 @@ const ResponsePage = () => {
   };
 
   const giveFirstQuestion = (botArr) => {
+    const firstInput = botArr.find((bot) => bot.category === "Input");
+    if (firstInput?.label) return firstInput.label;
     const findFirstAnswerBot = botArr.find((bot) => bot.category == "Bubble");
     return findFirstAnswerBot?.value;
   };
@@ -148,7 +144,7 @@ const ResponsePage = () => {
                       {bot.type === "Text" && <p>{bot.value}</p>}
                     </div>
                   ) : (
-                    <p>{bot.value}</p>
+                    <p>{bot.label && <><strong>{bot.label}</strong><br /></>}{bot.value}</p>
                   )}
                 </div>
               ))}

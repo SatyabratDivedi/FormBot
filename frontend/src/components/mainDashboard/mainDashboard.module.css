@@ -59,6 +59,7 @@
 }
 
 .logoutBtn {
+  background: transparent;
   color: #f60e0e;
   border-color: currentColor;
 }

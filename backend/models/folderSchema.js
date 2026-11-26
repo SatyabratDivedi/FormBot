@@ -1,4 +1,4 @@
-const mongoose = require("mongoose");
+import mongoose from "mongoose";
 
 const folderSchema = new mongoose.Schema({
   folderName: {
@@ -17,4 +17,4 @@ const folderSchema = new mongoose.Schema({
 });
 
 const folderModel = mongoose.model("folder", folderSchema);
-module.exports = folderModel;
+export default folderModel;

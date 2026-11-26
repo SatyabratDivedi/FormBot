@@ -16,32 +16,13 @@ import {teamImg} from "./featureDetails.js";
 import {FaExternalLinkAlt} from "react-icons/fa";
 import {Link} from "react-router-dom";
 import toast from "react-hot-toast";
-import {useEffect, useState} from "react";
-import Cookies from 'js-cookie';
+import {useState} from "react";
+import {authClient} from "../../lib/authClient";
 
 const MainDashboard = () => {
-  const [isLogin, setIsLogin] = useState();
+  const {data: session, isPending} = authClient.useSession();
+  const [isSigningOut, setIsSigningOut] = useState(false);
   const [isFormSubmitted, setIsFormSubmitted] = useState(false);
-  
-  const tokenId = Cookies.get('tokenId');
-  const fetchFolderFn = async () => {
-    try {
-      const res = await fetch("https://form-bot-backend1.vercel.app/api/isLoginCheck", {
-        method: "GET",
-        headers: {
-          'Authorization': tokenId,
-        },
-        credentials: "include",
-      });
-      setIsLogin(res.ok);
-    } catch (error) {
-      console.log(error);
-    }
-  };
-
-  useEffect(() => {
-    fetchFolderFn();
-  }, [isLogin]);
 
   const formSubmitHandler = (e) => {
     e.preventDefault();
@@ -52,23 +33,15 @@ const MainDashboard = () => {
   };
 
   const logoutHandler = async () => {
+    setIsSigningOut(true);
     try {
-      const res = await fetch("https://form-bot-backend1.vercel.app/api/logout", {
-        method: "POST",
-        headers: {
-          'Authorization': tokenId,
-          "Content-Type": "application/json",
-        },
-        credentials: "include",
-      });
-      const result = await res.json();
-      if (res.ok) {
-        Cookies.set('tokenId', "");
-        toast.success(result.msg, {duration: "100"});
-        setIsLogin(false);
-      }
-    } catch (error) {
-      console.log(error);
+      const {error} = await authClient.signOut();
+      if (error) toast.error(error.message || "Could not sign out.");
+      else toast.success("Signed out.");
+    } catch {
+      toast.error("Could not sign out. Please try again.");
+    } finally {
+      setIsSigningOut(false);
     }
   };
 
@@ -82,14 +55,13 @@ const MainDashboard = () => {
             <div>FormBot</div>
           </div>
           <div className={style.right}>
-            {!isLogin ? (
-              <Link to={"/login"} className={`${style.signInBtn} `}>
-                Sign in
-              </Link>
-            ) : (
-              <div onClick={logoutHandler} className={`${style.logoutBtn} `}>
-                Logout
-              </div>
+            {session && (
+              <button type="button" onClick={logoutHandler} className={style.logoutBtn} disabled={isSigningOut}>
+                Sign out
+              </button>
+            )}
+            {!isPending && !session && (
+              <Link to="/login" className={style.signInBtn}>Sign in</Link>
             )}
             <Link to={"/folder/main"} className={style.createFormBtn}>
               Create a FormBot

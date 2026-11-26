@@ -1,5 +1,22 @@
-I created a full-stack form bot website using the MERN stack to replace an old Google Form with a new-generation talking chatbot. It is fully secure, as I am storing hashed passwords in the backend using bcrypt and MongoDB. The technologies I used include React, Express, MongoDB, and Redux for state management.
+FormBot is a full-stack form builder that collects responses through a chatbot. It uses React, Express, MongoDB, Redux, and Better Auth.
 <br>
+
+## Authentication setup
+
+1. Copy `backend/.env.example` to the git-ignored `backend/.env.local`. Set `MONGO_URI` and generate `BETTER_AUTH_SECRET` with `openssl rand -base64 32`.
+2. In Google Cloud, create a **Web application** OAuth client. Set its authorized redirect URI to `http://localhost:5173/api/auth/callback/google` and put the client ID and secret in `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `backend/.env.local`.
+3. For a database with existing FormBot accounts, stop the old backend and run `npm --prefix backend run auth:migrate` against that database before starting the new backend. The migration keeps the user IDs, workspaces, and passwords. Legacy users sign in with email and password. New users sign up with Google.
+4. Run `npm --prefix backend run dev` and `npm --prefix frontend run dev` in separate terminals. Open `http://localhost:5173`.
+
+In production, set these variables on the backend. Use the public frontend origin for `BETTER_AUTH_URL` and register that origin plus `/api/auth/callback/google` with Google. The frontend's `/api` rewrite sends API and auth requests to the backend. Set `MONGO_USE_TRANSACTIONS=true` for a MongoDB replica set or sharded cluster.
+
+## Form Bot AI
+
+The backend requires Node.js 22 or later for the Google Gen AI SDK.
+
+Set `GEMINI_API_KEY` in `backend/.env.local` using a key from [Google AI Studio](https://aistudio.google.com/apikey), then restart the backend. `GEMINI_MODEL` defaults to `gemini-3.5-flash-lite`. Set both on the backend when deploying.
+
+Open a folder and select **Create with Form Bot AI**. Describe the form you want, for example “Create a Full Stack Developer job application form.” Form Bot AI fills the editor with an editable draft. You can drag blocks into the form, rearrange them, or ask Form Bot AI for a revision and review it before applying. **Save** creates the form in the current folder, and **Update** saves changes to an existing form.
 
 ⭕ Main Features:
 

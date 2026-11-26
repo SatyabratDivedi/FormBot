@@ -1,219 +1,155 @@
-import {useCallback, useEffect, useState} from "react";
-import {Outlet, useLocation, useNavigate, NavLink, useParams} from "react-router-dom";
-import {useDispatch, useSelector} from "react-redux";
+import {useEffect, useState} from "react";
+import PropTypes from "prop-types";
+import {useLocation, useNavigate, NavLink, useParams} from "react-router-dom";
+import {useDispatch, useSelector, useStore} from "react-redux";
 import {RxCross2} from "react-icons/rx";
 import toast from "react-hot-toast";
 import {setBot} from "../../redux/botSlice";
+import {setBotUpdate} from "../../redux/botUpdateSlice";
 import style from "./workSpaceAera.module.css";
 import BotPage from "../botPage/BotPage";
 import ThemePage from "../themePage/ThemePage";
 import ResponsePage from "../responsePage/ResponsePage";
-import {setBotUpdate} from "../../redux/botUpdateSlice";
-import Cookies from 'js-cookie';
 
-const WorkSpaceArea = ({isBotSaved}) => {
-  const tokenId = Cookies.get('tokenId');
-  const param = useParams();
-  const {folderName, botName, botId} = param;
-  const data = useSelector((store) => store?.botReducer?.data);
-  const updateData = useSelector((store) => store?.botUpdateReducer?.updateData);
-  const [botDetails, setBotDetails] = useState([]);
-  const [skeleton, setSkeleton] = useState(isBotSaved);
-  const location = useLocation();
+const emptyForm = {botName: "", theme: "light", botArr: []};
+
+const WorkSpaceArea = ({isBotSaved = false}) => {
+  const {folderName, botName, botId} = useParams();
+  const draft = useSelector((store) => store.botReducer.data);
+  const updateData = useSelector((store) => store.botUpdateReducer.updateData);
+  const [loadedBot, setLoadedBot] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const {pathname} = useLocation();
   const navigate = useNavigate();
   const dispatch = useDispatch();
-  const mainRoute = location.pathname.split("/")[3];
-
-  const hasChanges = () => {
-    if (botDetails?.length == 0 || updateData.botArr?.length == 0 || Object.keys(updateData)?.length == 0) return false;
-    const isBotDetailsChanged = JSON.stringify(botDetails[0]) !== JSON.stringify(updateData);
-    return isBotDetailsChanged;
-  };
-
-  const botArrSaveHandler = async () => {
-    data.botArr?.length !== 0 && data.botName?.length !== 0;
-    if (!data.botName) return toast.error("please enter bot name");
-    if (data.botArr?.length == 0) return toast.error("bot can't be blanked");
-    const toastId = toast.loading("creating...");
-    try {
-      const res = await fetch("https://form-bot-backend1.vercel.app/api/save_bot", {
-        method: "POST",
-        headers: {
-          "Authorization": tokenId,
-          "Content-Type": "application/json",
-        },
-        credentials: "include",
-        body: JSON.stringify({data, folder: folderName}),
-      });
-      const result = await res.json();
-      if (res.ok) {
-        toast.success(result.msg, {id: toastId, duration: 1000});
-        localStorage.removeItem("storeBot");
-        navigate(`/folder/${folderName}`);
-      } else {
-        toast.error(result.msg, {id: toastId, duration: 1000});
-      }
-    } catch (error) {
-      toast.error(error.message, {duration: 1000});
-      console.log(error);
-      navigate("/");
-    }
-  };
-
-  const botNameHandler = (e) => {
-    const newBotName = e.target.value;
-    if (isBotSaved) {
-      const updatedData = {...updateData, botName: newBotName};
-      dispatch(setBotUpdate(updatedData));
-    } else {
-      const arrData = JSON.parse(localStorage.getItem("storeBot")) || {};
-      arrData.botName = newBotName;
-      localStorage.setItem("storeBot", JSON.stringify(arrData));
-      dispatch(setBot(arrData));
-    }
-  };
-
-  const fetchFolderFn = useCallback(async () => {
-    try {
-      const res = await fetch("https://form-bot-backend1.vercel.app/api/get_folder_details", {
-        method: "GET",
-        headers: {
-          "Authorization": tokenId,
-        },
-        credentials: "include",
-      });
-      const result = await res.json();
-      if (!res.ok) {
-        setTimeout(() => {
-          toast.error("you need to login first", {duration: 1000});
-          navigate("/login");
-        }, 500);
-      } else {
-        const currentFolder = result.allFolder.find((folder) => folder.folderName === folderName); //here
-        const currentBot = currentFolder?.allBots.find((bot) => bot.botName === botName);
-        setBotDetails(currentBot ? [currentBot] : []);
-        setSkeleton(false);
-      }
-    } catch (error) {
-      toast.error(error.message, {duration: 1000});
-      console.log(error.message);
-      navigate("/");
-    }
-  }, [navigate, folderName, botName]);
-
-  const updateBotHandler = async () => {
-    if(!hasChanges()) return toast.error("not any changes", {duration: 700});
-    const toastId = toast.loading("updating...");
-    try {
-      const res = await fetch(`https://form-bot-backend1.vercel.app/api/bot_update/${botId}`, {
-        method: "PATCH",
-        headers: {
-          "Authorization": tokenId,
-          "Content-Type": "application/json",
-        },
-        credentials: "include",
-        body: JSON.stringify(updateData),
-      });
-      const result = await res.json();
-      if (res.ok) {
-        toast.success(result.msg, {id: toastId, duration: 1000});
-        navigate(`/folder/${folderName}`);
-      } else {
-        toast.error(result.msg, {id: toastId, duration: 1000});
-      }
-    } catch (error) {
-      console.log(error.message);
-    }
-  };
+  const store = useStore();
+  const mainRoute = pathname.split("/")[3];
+  const folderPath = `/folder/${encodeURIComponent(folderName)}`;
+  const botPath = isBotSaved ? `/${encodeURIComponent(botName)}/${botId}` : "";
+  const isLoading = isBotSaved && (loadedBot?._id !== botId || updateData._id !== botId);
+  const form = isBotSaved ? (isLoading ? emptyForm : updateData) : {...emptyForm, ...draft};
+  const canSave = !saving && !isLoading && form.botName?.trim() && form.botArr.length &&
+    (!isBotSaved || JSON.stringify(loadedBot) !== JSON.stringify(form));
 
   useEffect(() => {
-    fetchFolderFn();
-  }, [fetchFolderFn]);
-  const shareBotHandler = () => {
-    navigator.clipboard
-      .writeText(`https://form-bot.skdivedi.me/share_bot/${botId}`)
-      .then(() => toast.success("share link copied"))
-      .catch(() => toast.error("something error"));
+    const controller = new AbortController();
+    async function loadWorkspace() {
+      try {
+        const endpoint = isBotSaved
+          ? `/api/bot_details/${encodeURIComponent(folderName)}/${encodeURIComponent(botName)}`
+          : "/api/get_folder_details";
+        const response = await fetch(endpoint, {signal: controller.signal});
+        if (response.status === 401) return navigate("/login");
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.msg);
+        if (controller.signal.aborted || !isBotSaved) return;
+        if (result._id !== botId) throw new Error("Form not found.");
+        if (store.getState().botUpdateReducer.updateData._id !== result._id) dispatch(setBotUpdate(result));
+        setLoadedBot(result);
+      } catch (error) {
+        if (controller.signal.aborted) return;
+        toast.error(error.message || "Could not load the form.");
+        navigate(folderPath);
+      }
+    }
+    loadWorkspace();
+    return () => controller.abort();
+  }, [botId, botName, dispatch, folderName, folderPath, isBotSaved, navigate, store]);
+
+  const changeForm = (change) => {
+    const {botReducer, botUpdateReducer} = store.getState();
+    const current = isBotSaved ? botUpdateReducer.updateData : {...emptyForm, ...botReducer.data};
+    if (isBotSaved && current._id !== botId) return;
+    const changes = typeof change === "function" ? change(current) : change;
+    dispatch((isBotSaved ? setBotUpdate : setBot)({...current, ...changes}));
   };
 
-  const deleteBotHandler = async () => {
-    const toastId = toast.loading("deleting...");
+  const saveForm = async () => {
+    if (!canSave) return;
+    setSaving(true);
+    const data = {...form, botName: form.botName.trim()};
+    const toastId = toast.loading(isBotSaved ? "Updating form…" : "Saving form…");
     try {
-      const res = await fetch(`https://form-bot-backend1.vercel.app/api/bot_delete/${botId}`, {
-        method: "DELETE",
-        headers: {
-          "Authorization": tokenId,
-          "Content-Type": "application/json",
-        },
-        credentials: "include",
-        body: JSON.stringify({folderName}),
+      const response = await fetch(isBotSaved ? `/api/bot_update/${botId}` : "/api/save_bot", {
+        method: isBotSaved ? "PATCH" : "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify(isBotSaved ? data : {data, folder: folderName}),
       });
-      const result = await res.json();
-      if (res.ok) {
-        toast.success(result.msg, {id: toastId});
-        navigate(`/folder/${folderName}`);
-      } else {
-        toast.error(result.msg, {id: toastId});
-      }
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.msg);
+      if (!isBotSaved) dispatch(setBot(emptyForm));
+      toast.success(isBotSaved ? "Form updated." : "Form saved.", {id: toastId});
+      navigate(folderPath);
     } catch (error) {
-      console.log(error.message);
+      toast.error(error.message || "Could not save the form.", {id: toastId});
+    } finally {
+      setSaving(false);
     }
   };
+
+  const shareBot = async () => {
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}/share_bot/${botId}`);
+      toast.success("Share link copied.");
+    } catch {
+      toast.error("Could not copy the share link.");
+    }
+  };
+
+  const deleteBot = async () => {
+    const toastId = toast.loading("Deleting form…");
+    try {
+      const response = await fetch(`/api/bot_delete/${botId}`, {method: "DELETE"});
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.msg);
+      toast.success("Form deleted.", {id: toastId});
+      navigate(folderPath);
+    } catch (error) {
+      toast.error(error.message || "Could not delete the form.", {id: toastId});
+    }
+  };
+
+  const navClassName = ({isActive}) => `${isActive ? style.botText : ""} ${style.navTxt}`;
 
   return (
     <div className={style.workSpaceMainContainer}>
       <header>
         <div className={style.left}>
-          <input value={(isBotSaved ? updateData.botName || botName : data.botName) ?? ""} type="text" onChange={botNameHandler} placeholder="Enter Form Name" aria-label="Form name" />
+          <input
+            aria-label="Form name"
+            disabled={isLoading || saving}
+            onChange={(event) => changeForm({botName: event.target.value})}
+            placeholder="Untitled form"
+            value={form.botName ?? ""}
+          />
         </div>
         <nav className={style.center} aria-label="Form workspace">
-          <NavLink to={isBotSaved ? `/folder/${folderName}/bot/${botName}/${botId}` : `/folder/${folderName}/bot`} className={({isActive}) => `${isActive ? style.botText : ""} ${style.navTxt}`}>
-            Bot
-          </NavLink>
-          <NavLink to={isBotSaved ? `/folder/${folderName}/theme/${botName}/${botId}` : `/folder/${folderName}/theme`} className={({isActive}) => `${isActive ? style.botText : ""} ${style.navTxt}`}>
-            Theme
-          </NavLink>
-          {isBotSaved && (
-            <NavLink to={`/folder/${folderName}/response/${botName}/${botId}`} className={({isActive}) => `${isActive ? style.botText : ""} ${style.navTxt}`}>
-              Response
-            </NavLink>
-          )}
+          <NavLink to={`${folderPath}/bot${botPath}`} className={navClassName}>Build</NavLink>
+          <NavLink to={`${folderPath}/theme${botPath}`} className={navClassName}>Theme</NavLink>
+          {isBotSaved && <NavLink to={`${folderPath}/response${botPath}`} className={navClassName}>Responses</NavLink>}
         </nav>
         <div className={style.right}>
-          {isBotSaved ? (
-            <div className={style.threeBtn}>
-              <button onClick={deleteBotHandler} className={style.deleteBtn}>
-                Delete
-              </button>
-              <button onClick={shareBotHandler} className={style.shareBtn}>
-                Share
-              </button>
-              <button onClick={updateBotHandler} className={hasChanges() ? style.updateBtn : style.notUpdateBtn} style={{cursor: hasChanges() ? "pointer" : "not-allowed"}}>
-                Update
-              </button>
-            </div>
-          ) : (
-            <button
-              onClick={botArrSaveHandler}
-              className={data.botArr?.length !== 0 && data.botName?.length !== 0 ? style.saveBtn : style.notUpdateBtn}
-              style={{
-                cursor: data.botArr?.length !== 0 && data.botName?.length !== 0 ? "pointer" : "not-allowed",
-              }}
-            >
-              Save
-            </button>
+          {isBotSaved && (
+            <>
+              <button type="button" disabled={isLoading || saving} onClick={deleteBot} className={style.deleteBtn}>Delete</button>
+              <button type="button" disabled={isLoading} onClick={shareBot} className={style.shareBtn}>Share</button>
+            </>
           )}
-          <button type="button" onClick={() => navigate("/folder/main")} className={style.closeBtn} aria-label="Close workspace">
+          <button type="button" disabled={!canSave} onClick={saveForm} className={isBotSaved ? style.updateBtn : style.saveBtn}>
+            {isBotSaved ? "Update" : "Save"}
+          </button>
+          <button type="button" onClick={() => navigate(folderPath)} className={style.closeBtn} aria-label="Close workspace">
             <RxCross2 />
           </button>
         </div>
       </header>
-      {mainRoute === "bot" && <BotPage isBotSaved={isBotSaved} botDetails={botDetails} skeleton={skeleton} />}
-      {mainRoute === "theme" && <ThemePage isBotSaved={isBotSaved} botDetails={botDetails} />}
-      {mainRoute === "response" && <ResponsePage isBotSaved={isBotSaved} />}
-      <Outlet />
+      {mainRoute === "bot" && <BotPage key={botId ?? folderName} form={form} onChange={changeForm} loading={isLoading} saving={saving} />}
+      {mainRoute === "theme" && <ThemePage theme={form.theme || "light"} onChange={(theme) => changeForm({theme})} disabled={isLoading || saving} />}
+      {mainRoute === "response" && <ResponsePage />}
     </div>
   );
 };
+
+WorkSpaceArea.propTypes = {isBotSaved: PropTypes.bool};
 
 export default WorkSpaceArea;

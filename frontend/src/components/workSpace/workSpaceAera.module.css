@@ -37,8 +37,7 @@
 }
 
 .center,
-.right,
-.threeBtn {
+.right {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -103,9 +102,9 @@
   background-color: #fbf709;
 }
 
-.right .notUpdateBtn {
-  background-color: #acaca7;
-  color: black;
+.right button:disabled {
+  opacity: 0.45;
+  cursor: default;
 }
 
 .right .shareBtn {
@@ -171,6 +170,10 @@
   }
 
   .right {
-    justify-content: center;
+    justify-content: flex-start;
+  }
+
+  .right .closeBtn {
+    margin-inline-start: auto;
   }
 }

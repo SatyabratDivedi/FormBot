@@ -2,57 +2,35 @@ import {useState} from "react";
 import style from "./register.module.css";
 import {Link, useNavigate} from "react-router-dom";
 import {IoMdArrowBack} from "react-icons/io";
+import {FcGoogle} from "react-icons/fc";
 import Ellipse2 from "./../../assets/Ellipse2.png";
 import Ellipse1 from "./../../assets/Ellipse1.png";
 import tringle from "./../../assets/tringle.png";
 import toast from "react-hot-toast";
-import {useDispatch} from "react-redux";
-import {storeIsLogin} from "../../redux/isLoginSlice";
-import Cookies from 'js-cookie';
+import {authClient} from "../../lib/authClient";
+import {useGoogleAuth} from "./useGoogleAuth";
 
 const Login = () => {
   const navigate = useNavigate();
-  const dispatch = useDispatch();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [errors, setErrors] = useState({});
-
-  const validate = () => {
-    const newErrors = {};
-    if (!email) newErrors.email = "Email is required";
-    if (!password) newErrors.password = "Password is required";
-    return newErrors;
-  };
+  const [isSigningIn, setIsSigningIn] = useState(false);
+  const google = useGoogleAuth();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    const validationErrors = validate();
-    if (Object.keys(validationErrors).length > 0) {
-      setErrors(validationErrors);
-    } else {
-      setErrors({});
-      const toastId = toast.loading("Verifying....");
-      try {
-        const res = await fetch("https://form-bot-backend1.vercel.app/api/login", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({email, password}),
-          credentials: "include",
-        });
-        const result = await res.json();
-        if (res.ok) {
-          Cookies.set('tokenId', result.tokenId, { expires: 1 });
-          navigate("/");
-          dispatch(storeIsLogin(true));
-          toast.success(result.msg, {id: toastId});
-        } else {
-          toast.error(result.msg, {id: toastId});
-        }
-      } catch (error) {
-        toast.error(error.message, {id: toastId});
+    setIsSigningIn(true);
+    try {
+      const {error} = await authClient.signIn.email({email: email.trim(), password});
+      if (error) {
+        toast.error(error.message || "Could not sign in.");
+        return;
       }
+      navigate("/");
+    } catch {
+      toast.error("Could not sign in. Please try again.");
+    } finally {
+      setIsSigningIn(false);
     }
   };
 
@@ -65,6 +43,12 @@ const Login = () => {
       <img className={style.Ellipse1} src={Ellipse1} alt="" />
       <img className={style.Ellipse2} src={Ellipse2} alt="" />
       <form onSubmit={handleSubmit} className={style.signUpForm}>
+        <h1 className={style.authTitle}>Sign in</h1>
+        <button type="button" className={style.googleButton} onClick={google.continueWithGoogle} disabled={google.isPending || isSigningIn}>
+          <FcGoogle size={20} aria-hidden="true" /> {google.isPending ? "Connecting…" : "Sign in with Google"}
+        </button>
+        {google.error && <p className={style.error} role="alert">{google.error}</p>}
+        <p className={style.separator}>or sign in with email</p>
         <div className={style.formGroup}>
           <label htmlFor="email">Email</label>
           <input
@@ -73,9 +57,10 @@ const Login = () => {
             id="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className={`${errors.email && style.borderError} ${style.formGroupBorder}`}
+            autoComplete="email"
+            required
+            className={style.formGroupBorder}
           />
-          {errors.email && <p className={style.error}>{errors.email}</p>}
         </div>
         <div className={style.formGroup}>
           <label htmlFor="password">Password</label>
@@ -85,15 +70,16 @@ const Login = () => {
             id="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className={`${errors.password && style.borderError} ${style.formGroupBorder}`}
+            autoComplete="current-password"
+            required
+            className={style.formGroupBorder}
           />
-          {errors.password && <p className={style.error}>{errors.password}</p>}
         </div>
-        <button type="submit" className={style.signUpButton}>
-          Sign In
+        <button type="submit" className={style.signUpButton} disabled={isSigningIn || google.isPending}>
+          {isSigningIn ? "Signing in…" : "Sign in"}
         </button>
         <p className={style.loginLink}>
-          Don't have an account? <Link to={"/register"}>Register Now</Link>
+          New to FormBot? <Link to="/register">Sign up</Link>
         </p>
       </form>
     </div>

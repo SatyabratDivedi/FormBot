@@ -1,4 +1,4 @@
-const mongoose = require("mongoose");
+import mongoose from "mongoose";
 
 const botResponseSchema = new mongoose.Schema(
   {
@@ -7,6 +7,7 @@ const botResponseSchema = new mongoose.Schema(
         type: {type: String},
         category: {type: String},
         value: {type: String},
+        label: {type: String},
       },
     ],
     whichBot: {
@@ -18,4 +19,4 @@ const botResponseSchema = new mongoose.Schema(
 );
 
 const botResponseModel = mongoose.model("botResponse", botResponseSchema);
-module.exports = botResponseModel;
+export default botResponseModel;

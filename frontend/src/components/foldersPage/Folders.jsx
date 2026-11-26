@@ -2,17 +2,17 @@ import {useCallback, useEffect, useState} from "react";
 import {Link, useParams} from "react-router-dom";
 import style from "./folders.module.css";
 import {HiOutlineFolderPlus} from "react-icons/hi2";
+import {HiSparkles} from "react-icons/hi2";
 import {RiDeleteBin6Line} from "react-icons/ri";
 import {NavLink, useNavigate} from "react-router-dom";
 import toast from "react-hot-toast";
 import Folders_skeleton from "./Folders_skeleton";
 import icon from "./../../assets/icon.png";
 import {setBotUpdate} from "../../redux/botUpdateSlice";
+import {setBot} from "../../redux/botSlice";
 import {useDispatch} from "react-redux";
-import Cookies from 'js-cookie';
 
 const Folders = () => {
-  const tokenId = Cookies.get('tokenId');
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const [showCreateFolder, setShowCreateFolder] = useState(false);
@@ -38,13 +38,7 @@ const Folders = () => {
 
   const fetchFolderFn = useCallback(async () => {
     try {
-      const res = await fetch("https://form-bot-backend1.vercel.app/api/get_folder_details", {
-        method: "GET",
-        headers: {
-          'Authorization': tokenId,
-        },
-        credentials: "include",
-      });
+      const res = await fetch("/api/get_folder_details");
       const result = await res.json();
       if (!res.ok) {
         setTimeout(() => {
@@ -68,13 +62,11 @@ const Folders = () => {
 
   const saveFolderFn = async () => {
     try {
-      await fetch("https://form-bot-backend1.vercel.app/api/create_folder", {
+      await fetch("/api/create_folder", {
         method: "POST",
         headers: {
-          'Authorization': tokenId,
           "Content-Type": "application/json",
         },
-        credentials: "include",
         body: JSON.stringify({folderName}),
       });
       fetchFolderFn();
@@ -87,30 +79,23 @@ const Folders = () => {
 
   const deleteFolderHandler = async (folderId) => {
     try {
-      const res = await fetch(`https://form-bot-backend1.vercel.app/api/delete_folder/${folderId}`, {
+      const res = await fetch(`/api/delete_folder/${folderId}`, {
         method: "DELETE",
-        headers: {
-          'Authorization': tokenId,
-        },
-        credentials: "include",
       });
+      if (!res.ok) throw new Error((await res.json()).msg);
     } catch (error) {
       toast.error(error.message, {duration: 400});
     }
   };
 
-  const botArrFn = useCallback(() => {
-    if (foldersArr) {
-      const botArr = foldersArr?.filter((folder) => folder.folderName == params.folderName);
-      return botArr[0].allBots.map((bot) => bot);
-    }
-  }, [foldersArr, params.folderName]);
+  const activeFolder = foldersArr?.find((folder) => folder.folderName === params.folderName);
 
   useEffect(() => {
-    localStorage.setItem('storeBot', JSON.stringify({ botName: '', theme: 'light', botArr: [] }))
-    botArrFn();
     dispatch(setBotUpdate({}));
-  }, [botArrFn]);
+  }, [dispatch, params.folderName]);
+
+  const newFormPath = `/folder/${encodeURIComponent(params.folderName)}/bot`;
+  const startNewForm = () => dispatch(setBot({botName: "", theme: "light", botArr: []}));
 
   return (
     <>
@@ -157,12 +142,17 @@ const Folders = () => {
             ))}
           </div>
           <div className={style.boxContainer}>
-            <Link to={`/folder/${params.folderName}/bot`} className={style.box}>
-              <span className={style.addIcon} aria-hidden="true">+</span>
-              <span>Create a typebot</span>
+            <Link to={`${newFormPath}?assistant=1`} onClick={startNewForm} className={`${style.box} ${style.aiBox}`}>
+              <HiSparkles aria-hidden="true" />
+              <strong>Create with Form Bot AI</strong>
+              <span>Describe your form to draft it in chat.</span>
             </Link>
-            {botArrFn().map((bot) => (
-              <Link to={`/folder/${params.folderName}/bot/${bot.botName}/${bot._id}`} key={bot.botName} className={style.box}>
+            <Link to={newFormPath} onClick={startNewForm} className={style.box}>
+              <span className={style.addIcon} aria-hidden="true">+</span>
+              <span>Create a form</span>
+            </Link>
+            {activeFolder?.allBots?.map((bot) => (
+              <Link to={`${newFormPath}/${encodeURIComponent(bot.botName)}/${bot._id}`} key={bot._id} className={style.box}>
                 <span>{bot.botName}</span>
               </Link>
             ))}

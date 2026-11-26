@@ -158,6 +158,27 @@
   background-color: #034bf2;
 }
 
+.aiBox {
+  border: 1px solid #51417c;
+  background: #28213c;
+  color: #f4ecff;
+}
+
+.aiBox:hover {
+  background: #362850;
+}
+
+.aiBox svg {
+  width: 32px;
+  height: 32px;
+  color: #c9a7ff;
+}
+
+.aiBox span {
+  color: #d6c6ed;
+  font-size: 0.875rem;
+}
+
 .cardSkeleton {
   height: var(--card-height);
 }
