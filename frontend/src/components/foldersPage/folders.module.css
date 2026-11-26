@@ -1,256 +1,505 @@
 .mainPage {
-  --folder-gutter: clamp(12px, 8vw, 120px);
-  --card-height: clamp(140px, 30vw, 240px);
+  --gutter: 32px;
+  --content-width: 1360px;
+  --page: #17191d;
+  --surface: #1d2025;
+  --raised: #272b32;
+  --line: #353940;
+  --text: #eff0f2;
+  --secondary: #b9bec6;
+  --muted: #969faa;
+  --accent: #9bb9ff;
+  --control-line: #626b79;
+  --danger: #f3a5a7;
+
   min-height: 100vh;
   min-height: 100dvh;
-  background-color: #18181b;
-  color: white;
-  font-family: "Open Sans", sans-serif;
+  background: var(--page);
+  color: var(--text);
+  color-scheme: dark;
+  font-family: "Open Sans", system-ui, sans-serif;
 }
 
-.mainPage header {
+.header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+
+.topBar,
+.workspace {
+  max-width: var(--content-width);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+.topBar,
+.sidebarHeading,
+.libraryHeading {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  min-height: 60px;
-  padding: 8px var(--folder-gutter);
-  border-bottom: 1px solid rgb(61, 61, 61);
+}
+
+.topBar {
+  min-height: 59px;
+  padding-block: 8px;
 }
 
 .formBotHeader {
   display: inline-flex;
   flex: none;
   align-items: center;
-  gap: 5px;
-  color: white;
+  gap: 8px;
+  color: var(--text);
+  font-weight: 600;
   text-decoration: none;
 }
 
 .formBotHeader img {
-  width: 35px;
-  height: 36px;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
 }
 
-.nameSpace {
+.accountName {
   min-width: 0;
-  padding: 8px clamp(8px, 2vw, 15px);
-  border: 1px solid rgb(69, 68, 68);
+  overflow: hidden;
+  color: var(--secondary);
+  font-size: 0.875rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: 248px minmax(0, 1fr);
+  align-items: start;
+  gap: 40px;
+  padding-block: 24px 48px;
+}
+
+.sidebar {
+  min-width: 0;
+  padding-inline-end: 16px;
+  border-inline-end: 1px solid var(--line);
+}
+
+.sidebarHeading {
+  min-height: 44px;
+  margin-bottom: 12px;
+}
+
+.sidebarHeading h2 {
+  color: var(--secondary);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.folderList,
+.formList {
+  list-style: none;
+}
+
+.folderList {
+  display: grid;
+  gap: 4px;
+}
+
+.folderItem {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  border: 1px solid transparent;
+  border-radius: 8px;
+}
+
+.folderItem:has([aria-current="page"]) {
+  border-color: var(--line);
+  background: var(--raised);
+}
+
+.folderLink,
+.deleteButton {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  border: 0;
   border-radius: 6px;
-  font-size: 0.9rem;
+  background: transparent;
+  color: var(--secondary);
+}
+
+.folderLink {
+  flex: 1;
+  gap: 8px;
+  min-width: 0;
+  padding: 4px 8px;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+
+.folderLink[aria-current="page"],
+.folderLink:hover {
+  color: var(--text);
+}
+
+.folderLink:hover,
+.deleteButton:enabled:hover {
+  background: var(--raised);
+}
+
+.folderLink[aria-current="page"] svg {
+  color: var(--accent);
+}
+
+.deleteButton {
+  flex: none;
+  justify-content: center;
+  width: 36px;
+  cursor: pointer;
+}
+
+.deleteButton:enabled:hover {
+  color: var(--danger);
+}
+
+.library {
+  min-width: 0;
+}
+
+.libraryHeading {
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.libraryHeading h1 {
+  font-size: 1.75rem;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.formCount,
+.blockCount {
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.formCount {
+  margin-top: 4px;
+}
+
+.actions,
+.dialogActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.primaryButton,
+.secondaryButton,
+.dangerButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 4px 12px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.primaryButton {
+  background: var(--text);
+  color: var(--page);
+}
+
+.primaryButton[href]:hover,
+.primaryButton:enabled:hover {
+  background: #d6dfef;
+}
+
+.secondaryButton {
+  border-color: var(--line);
+  background: transparent;
+  color: var(--secondary);
+}
+
+.secondaryButton[href]:hover,
+.secondaryButton:enabled:hover {
+  background: var(--raised);
+  color: var(--text);
+}
+
+.dangerButton {
+  background: var(--danger);
+  color: #381e22;
+}
+
+.dangerButton:enabled:hover {
+  background: #f6bbbd;
+}
+
+.mainPage button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.mainPage svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+.formList {
+  border-top: 1px solid var(--line);
+}
+
+.formRow {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto 16px;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.formRow:hover {
+  background: var(--surface);
+}
+
+.formIcon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--secondary);
+}
+
+.formName {
+  font-size: 0.9375rem;
   font-weight: 600;
   overflow-wrap: anywhere;
 }
 
-.nameSkeleton {
-  width: min(45%, 200px);
+.formArrow {
+  color: var(--muted);
 }
 
-.folderBoxContainer,
-.boxContainer {
-  max-width: 1600px;
-  margin-inline: auto;
-  padding-inline: var(--folder-gutter);
+.formRow:hover .formArrow {
+  color: var(--accent);
 }
 
-.folderBoxContainer {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  padding-block: clamp(16px, 4vw, 30px);
-}
-
-.folderBox,
-.folderItem {
-  min-width: 0;
-  max-width: 100%;
-}
-
-.folderBox {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 8px 14px;
-  border: 1px solid transparent;
-  border-radius: 7px;
-  background-color: #2a2a2d;
-  color: white;
-  font: inherit;
-  text-decoration: none;
-  text-align: start;
-  overflow-wrap: anywhere;
-  cursor: pointer;
-}
-
-.folderBox svg {
-  flex: none;
-}
-
-.activeBackground,
-.folderBox:hover {
-  border-color: rgb(77, 76, 76);
-  background-color: #191919;
-}
-
-.folderItem {
-  position: relative;
-}
-
-.folderItem:has(.deleteButton) .folderBox {
-  padding-right: 50px;
-}
-
-.deleteButton {
-  position: absolute;
-  inset: 0 0 0 auto;
-  display: grid;
-  place-items: center;
-  width: 44px;
-  padding: 0;
-  border: 0;
-  border-left: 1px solid #4d4c4c;
-  border-radius: 0 7px 7px 0;
-  background: transparent;
-  color: #f55050;
-  font-size: 1.1rem;
-  cursor: pointer;
-}
-
-.deleteButton:hover {
-  background-color: #191919;
-}
-
-.boxContainer {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr));
-  gap: 12px;
-  padding-block: 8px 24px;
-}
-
-.box {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  gap: 6px;
-  min-height: var(--card-height);
-  padding: 12px;
-  border-radius: 7px;
-  background-color: #1a5fff;
-  color: white;
-  font-size: clamp(0.9rem, 2.5vw, 1.2rem);
-  text-align: center;
-  text-decoration: none;
-  overflow-wrap: anywhere;
-}
-
-.box span {
-  max-width: 100%;
-}
-
-.addIcon {
-  font-size: clamp(2.5rem, 8vw, 4rem);
-  line-height: 1;
-}
-
-.box:hover {
-  background-color: #034bf2;
-}
-
-.aiBox {
-  border: 1px solid #51417c;
-  background: #28213c;
-  color: #f4ecff;
-}
-
-.aiBox:hover {
-  background: #362850;
-}
-
-.aiBox svg {
-  width: 32px;
-  height: 32px;
-  color: #c9a7ff;
-}
-
-.aiBox span {
-  color: #d6c6ed;
+.empty,
+.notice {
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+  color: var(--secondary);
   font-size: 0.875rem;
 }
 
-.cardSkeleton {
-  height: var(--card-height);
-}
-
-.dialogBackdrop {
-  position: fixed;
-  z-index: 10;
-  inset: 0;
-  display: grid;
-  grid-template-rows: minmax(0, 1fr);
-  place-items: center;
-  padding: 12px;
-  background-color: rgb(0 0 0 / 55%);
-}
-
-.addFolderPopup {
-  width: min(100%, 400px);
-  max-height: 100%;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: clamp(16px, 4vw, 24px);
-  border: 1px solid rgb(70, 70, 70);
-  border-radius: 20px;
-  background-color: black;
-}
-
-.addFolderPopup h1 {
-  margin-bottom: 16px;
-  font-size: 1.25rem;
-  font-weight: 500;
-}
-
-.addFolderPopup input {
-  width: 100%;
-  min-height: 44px;
-  padding: 8px 12px;
-  border: 1px solid #3d3d3d;
-  border-radius: 12px;
-  background-color: #1f1f23;
-  color: white;
-  font: inherit;
-}
-
-.cancelCreateBtn {
+.notice {
   display: flex;
   flex-wrap: wrap;
-  justify-content: flex-end;
+  align-items: center;
+  justify-content: space-between;
   gap: 8px;
-  margin-top: 12px;
 }
 
-.cancelCreateBtn button {
+.mainPage :is(a, button, input):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.folderLink:focus-visible,
+.formRow:focus-visible {
+  outline-offset: -2px;
+}
+
+.dialog {
+  width: min(26rem, calc(100% - 32px));
+  max-height: calc(100% - 32px);
+  margin: auto;
+  border: 1px solid var(--control-line);
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.dialog::backdrop {
+  background: rgb(0 0 0 / 62%);
+}
+
+.dialogContent {
+  display: grid;
+  gap: 16px;
+  padding: 20px 24px;
+}
+
+.dialogContent h2 {
+  font-size: 1.125rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.dialogContent p,
+.folderNameField {
+  color: var(--secondary);
+  font-size: 0.875rem;
+}
+
+.folderNameField {
+  display: grid;
+  gap: 8px;
+}
+
+.folderNameField input {
+  min-width: 0;
   min-height: 44px;
-  padding: 6px 12px;
-  border: 1px solid #4d4c4c;
-  border-radius: 6px;
-  background: transparent;
-  color: white;
-  font: 600 1rem "Open Sans", sans-serif;
-  cursor: pointer;
+  padding: 8px 12px;
+  border: 1px solid var(--control-line);
+  border-radius: 8px;
+  background: var(--page);
+  color: var(--text);
+  font: inherit;
+  font-size: 1rem;
 }
 
-.cancelCreateBtn button:first-child {
-  color: #7ea6ff;
+.dialogContent .dialogError {
+  color: var(--danger);
 }
 
-@media (max-width: 560px) {
+.dialogActions {
+  justify-content: end;
+}
+
+.dialogActions button {
+  min-height: 44px;
+}
+
+.skeletonFolders {
+  display: grid;
+  gap: 4px;
+}
+
+.skeletonRow {
+  min-height: 64px;
+  padding-block: 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+@media (max-width: 900px) {
   .mainPage {
-    --folder-gutter: clamp(12px, 4vw, 24px);
+    --gutter: 20px;
   }
 
-  .boxContainer {
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 128px), 1fr));
+  .workspace {
+    gap: 24px;
+  }
+}
+
+@media (max-width: 740px) {
+  .mainPage {
+    --gutter: 16px;
+  }
+
+  .workspace {
+    grid-template-columns: minmax(0, 1fr);
+    padding-top: 16px;
+  }
+
+  .sidebar {
+    padding: 0;
+    border: 0;
+  }
+
+  .sidebarHeading {
+    margin-bottom: 8px;
+  }
+
+  .folderList,
+  .skeletonFolders {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+
+  .folderItem {
+    flex: none;
+    max-width: min(85%, 17rem);
+    border-color: var(--line);
+  }
+
+  .folderLink {
+    padding-inline: 12px;
+  }
+
+  .folderLink,
+  .deleteButton,
+  .primaryButton,
+  .secondaryButton {
+    min-height: 44px;
+  }
+
+  .deleteButton {
+    width: 44px;
+  }
+
+  .libraryHeading h1 {
+    font-size: 1.5rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .libraryHeading {
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .formRow {
+    grid-template-columns: 36px minmax(0, 1fr) 16px;
+    gap: 2px 12px;
+    padding-inline: 4px;
+  }
+
+  .formIcon {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    width: 36px;
+    height: 36px;
+  }
+
+  .formName {
+    grid-column: 2;
+    align-self: end;
+  }
+
+  .blockCount {
+    grid-column: 2;
+    align-self: start;
+  }
+
+  .formArrow {
+    grid-column: 3;
+    grid-row: 1 / span 2;
   }
 }

@@ -1,6 +1,6 @@
 import {useEffect, useRef, useState} from "react";
 import PropTypes from "prop-types";
-import {FiCheckCircle, FiMessageSquare, FiSend} from "react-icons/fi";
+import {FiCheckCircle, FiSend} from "react-icons/fi";
 import {useParams} from "react-router-dom";
 import styles from "./chatBotPage.module.css";
 
@@ -45,24 +45,11 @@ function Question({type, value}) {
 
 Question.propTypes = {type: PropTypes.string, value: PropTypes.string};
 
-function BotMessage({children}) {
-  return (
-    <div className={styles.botMessage}>
-      <span className={styles.botIcon} aria-hidden="true"><FiMessageSquare /></span>
-      <div className={styles.botBubble}>{children}</div>
-    </div>
-  );
-}
-
-BotMessage.propTypes = {children: PropTypes.node};
-
 function Typing({label = "Loading question"}) {
   return (
-    <BotMessage>
-      <div className={styles.typing} role="status" aria-label={label}>
-        <span aria-hidden="true" /><span aria-hidden="true" /><span aria-hidden="true" />
-      </div>
-    </BotMessage>
+    <div className={`${styles.botBubble} ${styles.typing}`} role="status" aria-label={label}>
+      <span aria-hidden="true" /><span aria-hidden="true" /><span aria-hidden="true" />
+    </div>
   );
 }
 
@@ -144,12 +131,8 @@ function ChatBot({botId}) {
     <div className={styles.chatPage} data-theme={form?.theme || "light"}>
       <main className={styles.chatContainer} aria-labelledby="chat-title">
         <header className={styles.chatHeader}>
-          <span className={styles.headerIcon} aria-hidden="true"><FiMessageSquare /></span>
-          <div className={styles.heading}>
-            <h1 className={styles.formName} id="chat-title">{form?.botName || "Form"}</h1>
-            {totalInputs > 0 && <p className={styles.progressText}>{answered} of {totalInputs} answered</p>}
-          </div>
-          {totalInputs > 0 && <progress className={styles.progressBar} value={answered} max={totalInputs} aria-hidden="true" />}
+          <h1 className={styles.formName} id="chat-title">{form?.botName || "Form"}</h1>
+          {totalInputs > 0 && <p className={styles.progressText}>{answered} of {totalInputs} answered</p>}
         </header>
         <div className={styles.transcript} ref={transcriptRef} role="log" aria-label="Form conversation" tabIndex={0}>
           <div className={styles.messages}>
@@ -157,7 +140,7 @@ function ChatBot({botId}) {
             {!form && !loadError && <Typing label="Loading form" />}
             {form && !form.botArr.length && <p className={styles.empty}>This form has no questions yet.</p>}
             {responses.map((item, i) => item.category === "Bubble" ? (
-              <BotMessage key={i}><Question {...item} /></BotMessage>
+              <div className={styles.botBubble} key={i}><Question {...item} /></div>
             ) : (
               <div key={i} className={styles.userBubble}>
                 {item.label && <span className={styles.answerLabel}>{item.label}</span>}
@@ -175,7 +158,7 @@ function ChatBot({botId}) {
             </div>
             <div className={styles.inputRow}>
               {current.type === "Paragraph" ? (
-                <textarea id="form-answer" placeholder="Type your answer…" rows={2} required value={answer} onChange={(event) => setAnswer(event.target.value)} className={styles.inputBox} />
+                <textarea id="form-answer" rows={2} required value={answer} onChange={(event) => setAnswer(event.target.value)} className={styles.inputBox} />
               ) : (
                 <input
                   id="form-answer"
@@ -183,7 +166,7 @@ function ChatBot({botId}) {
                   required
                   value={isRating ? answer || "3" : answer}
                   onChange={(event) => setAnswer(event.target.value)}
-                  placeholder={inputPlaceholders[current.type] || "Type your answer…"}
+                  placeholder={inputPlaceholders[current.type]}
                   min={isRating ? 1 : undefined}
                   max={isRating ? 5 : undefined}
                   className={styles.inputBox}

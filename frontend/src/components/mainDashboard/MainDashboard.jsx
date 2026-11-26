@@ -1,38 +1,207 @@
-import style from "./mainDashboard.module.css";
-import icon from "./../../assets/icon.png";
-import rotateImg1 from "./../../assets/rotateImg1.png";
-import rotateImg2 from "./../../assets/rotateImg2.png";
-import heroImg from "./../../assets/heroImg.png";
-import wrong from "./../../assets/wrong.png";
-import right from "./../../assets/right.png";
-import tryItOut from "./../../assets/tryItOut.png";
-import welcomeGif from "./../../assets/welcomeGif.gif";
-import circleImg from "./../../assets/me-square.png.png";
-import easyImg2 from "./../../assets/easyImg2.png";
-import companiesImg from "./../../assets/companiesImg.png";
-import embedImg2 from "./../../assets/embedImg2.png";
-import {featureDetails} from "./featureDetails.js";
-import {teamImg} from "./featureDetails.js";
-import {FaExternalLinkAlt} from "react-icons/fa";
+import {useEffect, useRef, useState} from "react";
+import {FiArrowDown, FiArrowRight, FiCheck, FiLayers, FiLink2, FiList, FiSend} from "react-icons/fi";
 import {Link} from "react-router-dom";
 import toast from "react-hot-toast";
-import {useState} from "react";
+import companiesImg from "../../assets/companiesImg.png";
+import easyImg from "../../assets/easyImg2.png";
+import embedImg from "../../assets/embedImg2.png";
+import heroImg from "../../assets/heroImg.png";
+import icon from "../../assets/icon.png";
+import avatar from "../../assets/me-square.png.png";
+import chatBadge from "../../assets/right.png";
+import closingArtLeft from "../../assets/rotateImg1.png";
+import closingArtRight from "../../assets/rotateImg2.png";
+import tryItOut from "../../assets/tryItOut.png";
+import welcomeGif from "../../assets/welcomeGif.gif";
+import formBadge from "../../assets/wrong.png";
 import {authClient} from "../../lib/authClient";
+import {featureDetails, teamImg} from "./featureDetails";
+import style from "./mainDashboard.module.css";
 
-const MainDashboard = () => {
+const repositoryUrl = "https://github.com/SatyabratDivedi/FormBot";
+const services = ["Website Dev", "Content Marketing", "Social Media", "UX/UI Design"];
+
+const steps = [
+  {
+    title: "Build the flow",
+    text: "Start with a draft from Form Bot AI or arrange question and answer blocks yourself.",
+    icon: FiLayers,
+  },
+  {
+    title: "Share a link",
+    text: "Send a link that opens your form as a chat and asks each question in order.",
+    icon: FiLink2,
+  },
+  {
+    title: "Review responses",
+    text: "Open the Responses tab to see what people submitted.",
+    icon: FiList,
+  },
+];
+
+function SampleForm() {
+  const [answers, setAnswers] = useState([]);
+  const [rating, setRating] = useState("3");
+  const [comment, setComment] = useState("");
+  const [showFollowUp, setShowFollowUp] = useState(false);
+  const transcript = useRef(null);
+  const typing = answers.length === 1 && !showFollowUp;
+  const complete = answers.length === 2;
+
+  useEffect(() => {
+    if (!typing) return;
+    const timer = setTimeout(() => setShowFollowUp(true), 560);
+    return () => clearTimeout(timer);
+  }, [typing]);
+
+  useEffect(() => {
+    const log = transcript.current;
+    if (log) log.scrollTop = log.scrollHeight;
+  }, [answers, showFollowUp]);
+
+  function submit(event) {
+    event.preventDefault();
+    if (typing || complete) return;
+    const value = showFollowUp ? comment.trim() : `${rating} out of 5`;
+    if (value) setAnswers((previous) => [...previous, value]);
+  }
+
+  function restart() {
+    setAnswers([]);
+    setRating("3");
+    setComment("");
+    setShowFollowUp(false);
+  }
+
+  return (
+    <section id="sample" className={style.sampleStage} aria-labelledby="sample-title" tabIndex={-1}>
+      <div className={style.sample}>
+        <header className={style.sampleHeader}>
+          <div>
+            <span>Interactive sample</span>
+            <h2 id="sample-title">Onboarding feedback</h2>
+          </div>
+          <p className={style.sampleCount}>{answers.length + 1} of 3 answered</p>
+        </header>
+
+        <div ref={transcript} className={style.sampleTranscript} role="log" aria-label="Sample conversation" tabIndex={0}>
+          <div className={style.sampleMessages}>
+            <p className={style.question}>What did you set up today?</p>
+            <p className={style.answer}>Team workspace</p>
+            <p className={style.question}>How easy was it to get started?</p>
+            {answers[0] && <p className={style.answer}>{answers[0]}</p>}
+            {typing && (
+              <div className={style.typing} role="status" aria-label="FormBot is typing">
+                <span aria-hidden="true" /><span aria-hidden="true" /><span aria-hidden="true" />
+              </div>
+            )}
+            {showFollowUp && <p className={style.question}>What would have made it easier?</p>}
+            {complete && <p className={style.answer}>{answers[1]}</p>}
+          </div>
+        </div>
+
+        {complete ? (
+          <div className={style.sampleDone}>
+            <p role="status"><FiCheck aria-hidden="true" /> Sample complete</p>
+            <button type="button" onClick={restart}>Restart sample</button>
+          </div>
+        ) : (
+          <form className={style.sampleForm} onSubmit={submit}>
+            <div className={style.sampleLabel}>
+              <label htmlFor="sample-answer">{showFollowUp ? "Suggestion" : "Ease of setup"}</label>
+              {!showFollowUp && <output htmlFor="sample-answer">{rating} / 5</output>}
+            </div>
+            <div className={style.sampleInputRow}>
+              {showFollowUp ? (
+                <input id="sample-answer" required maxLength={160} value={comment} onChange={(event) => setComment(event.target.value)} placeholder="Type a short answer" autoComplete="off" />
+              ) : (
+                <input id="sample-answer" type="range" min="1" max="5" value={rating} onChange={(event) => setRating(event.target.value)} disabled={typing} />
+              )}
+              <button className={style.sampleSend} type="submit" aria-label="Send sample answer" disabled={typing || (showFollowUp && !comment.trim())}>
+                <FiSend aria-hidden="true" />
+              </button>
+            </div>
+          </form>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function FormComparison() {
+  const [submitted, setSubmitted] = useState(false);
+
+  useEffect(() => {
+    if (!submitted) return;
+    const timer = setTimeout(() => setSubmitted(false), 2000);
+    return () => clearTimeout(timer);
+  }, [submitted]);
+
+  return (
+    <section className={style.contentSection} aria-labelledby="comparison-title">
+      <div className={style.sectionIntro}>
+        <h2 id="comparison-title">Replace your old school forms with chatbots</h2>
+        <p>See how a single-page form, such as a Google Form, compares with a chat that asks one question at a time.</p>
+      </div>
+      <div className={style.comparison}>
+        <div className={style.comparisonColumn}>
+          <h3><img src={formBadge} alt="" width="28" height="28" loading="lazy" />Traditional form</h3>
+          <div className={style.formPreview}>
+            {submitted ? (
+              <p className={style.formConfirmation} role="status">Sample form submitted.</p>
+            ) : (
+              <form onSubmit={(event) => {
+                event.preventDefault();
+                setSubmitted(true);
+              }}>
+                <label htmlFor="comparison-name">Full name</label>
+                <input id="comparison-name" type="text" name="name" placeholder="Full name" required />
+                <label htmlFor="comparison-email">Email</label>
+                <input id="comparison-email" type="email" name="email" placeholder="Email" required />
+                <fieldset className={style.services}>
+                  <legend>What services are you interested in?</legend>
+                  {services.map((service) => (
+                    <label key={service}>
+                      <input type="checkbox" name="services" value={service} />
+                      {service}
+                    </label>
+                  ))}
+                </fieldset>
+                <label htmlFor="comparison-info">Additional information</label>
+                <textarea id="comparison-info" name="additional-info" rows="3" />
+                <button type="submit" className={style.primaryAction}>Submit</button>
+              </form>
+            )}
+          </div>
+        </div>
+
+        <div className={style.comparisonColumn}>
+          <h3><img src={chatBadge} alt="" width="28" height="28" loading="lazy" />Chat form</h3>
+          <div className={style.comparisonChat}>
+            <div className={style.chatPreview}>
+              <img className={style.chatAvatar} src={avatar} alt="" width="36" height="36" loading="lazy" />
+              <div className={style.previewMessages}>
+                <p className={style.question}>Welcome to <strong>AA</strong> (Awesome Agency)</p>
+                <img className={style.welcomeGif} src={welcomeGif} alt="" width="500" height="281" loading="lazy" />
+                <p className={style.answer}>Hi!</p>
+              </div>
+            </div>
+            <div className={style.comparisonAction}>
+              <a href="#sample" className={style.primaryAction}>Try the sample <FiArrowRight aria-hidden="true" /></a>
+              <img src={tryItOut} alt="" width="177" height="138" loading="lazy" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export default function MainDashboard() {
   const {data: session, isPending} = authClient.useSession();
   const [isSigningOut, setIsSigningOut] = useState(false);
-  const [isFormSubmitted, setIsFormSubmitted] = useState(false);
 
-  const formSubmitHandler = (e) => {
-    e.preventDefault();
-    setIsFormSubmitted(true);
-    setTimeout(() => {
-      setIsFormSubmitted(false);
-    }, 2000);
-  };
-
-  const logoutHandler = async () => {
+  async function signOut() {
     setIsSigningOut(true);
     try {
       const {error} = await authClient.signOut();
@@ -43,254 +212,158 @@ const MainDashboard = () => {
     } finally {
       setIsSigningOut(false);
     }
-  };
+  }
 
   return (
-    <>
-      <div className={style.main}>
-        {/* header nav */}
-        <header className={style.header}>
-          <div className={style.left}>
-            <img src={icon} alt="" />
-            <div>FormBot</div>
-          </div>
-          <div className={style.right}>
-            {session && (
-              <button type="button" onClick={logoutHandler} className={style.logoutBtn} disabled={isSigningOut}>
-                Sign out
-              </button>
-            )}
-            {!isPending && !session && (
-              <Link to="/login" className={style.signInBtn}>Sign in</Link>
-            )}
-            <Link to={"/folder/main"} className={style.createFormBtn}>
-              Create a FormBot
-            </Link>
-          </div>
-        </header>
-        {/* Hero Section */}
-        <div className={style.hero}>
-          <img src={rotateImg1} alt="" />
-          <div className={style.heroTextArea}>
-            <h1 className={style.h1Text}>Replace you google form with advanced chatbots</h1>
-            <p className={style.pText}>Typebot gives you powerful blocks to create unique chat experiences. Embed them anywhere on your web/mobile apps and start collecting results like magic.</p>
-            <Link to={"/folder/main"} className={style.getStartedBtn}>
-              Create a FormBot for free
-            </Link>
-          </div>
-          <img src={rotateImg2} alt="" />
-        </div>
-        {/* Main Hero Image Section */}
-        <div className={style.heroImgArea}>
-          <div className={style.circleFirst}></div>
-          <img src={heroImg} alt="" />
-          <div className={style.circleSecond}></div>
-        </div>
-        {/* Form Section */}
-        <div className={style.formArea}>
-          <div className={style.replaceTxt}>
-            Replace your old school forms with chatbots
-          </div>
-          <p className={style.pText}>
-            Typebot is a better way to ask for information. It leads to an increase in customer satisfaction and retention and multiply by 3 your conversion rate compared to classical
-            forms.
-          </p>
-          <div className={style.container}>
-            <div className={style.demoColumn}>
-              <img className={style.demoBadge} src={wrong} alt="" />
-              <div className={style.formContainer}>
-                {isFormSubmitted ? (
-                  <div className={style.formConfirmation}>
-                    <div>🎉 Your Form has been submitted</div>
-                    <div>But We will not connect you shortly, sorry 😜</div>
-                  </div>
-                ) : (
-                  <form onSubmit={formSubmitHandler}>
-                    <label htmlFor="name">
-                      Full name <span style={{color: "#FC8181"}}>*</span>
-                    </label>
-                    <input type="text" id="name" name="name" placeholder="full name" required />
-                    <label htmlFor="email">
-                      Email <span style={{color: "#FC8181"}}>*</span>
-                    </label>
-                    <input type="email" id="email" name="email" placeholder="Email" required />
-                    <fieldset className={style.services}>
-                      <legend>What services are you interested in?</legend>
-                      {["Website Dev", "Content Marketing", "Social Media", "UX/UI Design"].map((service) => (
-                        <label key={service}>
-                          <input type="checkbox" name="services" value={service} />
-                          {service}
-                        </label>
-                      ))}
-                    </fieldset>
-                    <label htmlFor="additional-info">
-                      Additional Information
-                    </label>
-                    <textarea id="additional-info" placeholder="Additional Information" name="additional-info"></textarea>
-                    <button type="submit">Submit</button>
-                  </form>
-                )}
-              </div>
-            </div>
-            <div className={style.demoColumn}>
-              <img className={style.demoBadge} src={right} alt="" />
-              <img className={style.tryItOut} src={tryItOut} alt="" />
-              <div className={style.chatContainer}>
-                <img className={style.chatAvatar} src={circleImg} alt="" />
-                <div className={style.chatContent}>
-                  <h2 className={style.welcomeSms}>
-                    Welcome to <b>AA</b> (Awesome Agency)
-                  </h2>
-                  <div className={style.welcomeGif}>
-                    <img src={welcomeGif} alt="Welcome" />
-                  </div>
-                  <div className={style.chatBubble}>Hi!</div>
-                </div>
-              </div>
-            </div>
+    <div className={style.page}>
+      <header className={style.header}>
+        <div className={style.headerInner}>
+          <Link to="/" className={style.brand}><img src={icon} alt="" />FormBot</Link>
+          <nav className={style.headerNav} aria-label="Homepage">
+            <a href="#how-it-works">How it works</a>
+            <a href="#features">Features</a>
+          </nav>
+          <div className={style.accountActions}>
+            {session && <button type="button" className={style.accountLink} disabled={isSigningOut} onClick={signOut}>{isSigningOut ? "Signing out…" : "Sign out"}</button>}
+            {!isPending && !session && <Link to="/login" className={style.accountLink}>Sign in</Link>}
+            <Link to="/folder/main" className={style.workspaceLink}>Workspace <FiArrowRight aria-hidden="true" /></Link>
           </div>
         </div>
-        {/* image and text feature section */}
-        {/* first section */}
-        <div className={style.featureContainer}>
-          <img src={easyImg2} className={style.featureImage} alt="" />
-          <div className={style.featureText}>
-            <h3>Easy building experience</h3>
-            <p>All you have to do is drag and drop blocks to create your app. Even if you have custom needs, you can always add custom code.</p>
-          </div>
-        </div>
-        {/* second section */}
-        <div className={`${style.featureContainer} ${style.featureReverse}`}>
-          <img src={embedImg2} className={style.featureImage} alt="" />
-          <div className={style.featureText}>
-            <h3>Embed it in a click</h3>
-            <p>Embedding your typebot in your applications is a walk in the park. Typebot gives you several step-by-step platform- specific instructions. Your typebot will always feel "native".</p>
-          </div>
-        </div>
-        {/* companies section */}
-        <div className={style.companiesContainer}>
-          <img src={companiesImg} alt="Integrations" className={style.companiesImage} />
-          <div className={style.companiesText}>
-            <h2>Integrate with any platform</h2>
-            <p>Typebot offers several native integrations blocks as well as instructions on how to embed Typebot on particular platforms.</p>
-          </div>
-        </div>
-        {/* real time text section */}
-        <div className={style.realTimeSection}>
-          <h2>Collect results in real-time</h2>
-          <p>
-            One of the main advantage of a chat application is that you collect the user's responses on each question.
-            <br />
-            <b>You won't lose any valuable data.</b>
-          </p>
-        </div>
-        <div className={`${style.chatContainer} ${style.resultsChat}`}>
-          <img className={style.chatAvatar} src={circleImg} alt="" />
-          <div className={style.chatContent}>
-            <h2 className={style.welcomeSms}>As you answer this chat, you'll see your result in the real Airtable spreadsheet</h2>
-            <h2 className={style.welcomeSms}>You can think of it as a guestbook 😂</h2>
-            <h2 className={style.welcomeSms}>Ready?</h2>
-            <div className={style.chatBubble}>Yeah!</div>
-          </div>
-        </div>
+      </header>
 
-        {/* feature section */}
-        <div style={{marginTop: "100px"}} className={style.realTimeSection}>
-          <h1>And many more features</h1>
-          <p style={{color: "#718096"}}>Typebot makes form building easy and comes with powerful features</p>
-        </div>
-        <div className={style.boxContainer}>
-          {featureDetails.map((feature, index) => (
-            <div key={index} className={style.featureBox}>
-              <img src={feature.image} alt="" />
-              <h3>{feature.title}</h3>
-              <p>{feature.description}</p>
+      <main>
+        <section className={style.hero} aria-labelledby="home-title">
+          <div className={style.heroCopy}>
+            <h1 id="home-title" tabIndex={-1}>Build forms that <span>feel like chat.</span></h1>
+            <p>Draft a form with AI or build it block by block. Share it as a chat link and review the answers in your workspace.</p>
+            <div className={style.heroActions}>
+              <Link to="/folder/main" className={style.primaryAction}>Build a form <FiArrowRight aria-hidden="true" /></Link>
+              <a href="#sample" className={style.sampleLink}>Try the sample <FiArrowDown aria-hidden="true" /></a>
             </div>
-          ))}
-        </div>
-        {/* loved by team section */}
-        <div className={style.teamContainer}>
-          <h4>Loved by teams and creators from all around the world</h4>
-          <div className={style.teamImg}>
-            {teamImg.map((image, index) => (
-              <img key={index} src={image} alt="" />
+          </div>
+          <SampleForm />
+        </section>
+
+        <section id="how-it-works" className={style.workflow} aria-labelledby="workflow-title" tabIndex={-1}>
+          <h2 id="workflow-title">From draft to responses</h2>
+          <ol className={style.steps}>
+            {steps.map(({title, text, icon: Icon}) => (
+              <li key={title}>
+                <Icon aria-hidden="true" />
+                <h3>{title}</h3>
+                <p>{text}</p>
+              </li>
             ))}
-          </div>
-        </div>
-        {/* user Engagement section */}
-        <div className={style.engagementSection}>
-          <img src={rotateImg1} alt="" />
-          <h3>
-            Improve conversion and user engagement <br /> with FormBots
-          </h3>
-          <Link to={"/folder/main"} className={style.getStartedBtn}>
-            Create a From
-          </Link>
-          <div className={style.freePlanTxt}>No trial. Generous free plan.</div>
-          <img src={rotateImg2} alt="" />
+          </ol>
+        </section>
+
+        <div className={style.builderPreview}>
+          <img src={heroImg} alt="Example of a chatbot flow with connected question and reply blocks" width="3454" height="1976" loading="lazy" />
         </div>
 
-        {/* footer section */}
+        <FormComparison />
 
-        <footer className={style.footer}>
-          <div className={style.footerLeft}>
-            <p>
-              Made with
-              <span role="img" aria-label="love">
-                ❤️
-              </span>
-              by <br /> @Satyabrat Divedi
-            </p>
+        <section className={style.contentSection} id="features" aria-labelledby="features-title" tabIndex={-1}>
+          <div className={style.featureRow}>
+            <div>
+              <h2 id="features-title">Easy building experience</h2>
+              <p>Drag and drop blocks to build your form. Describe what you need to Form Bot AI to get an editable draft, then rearrange the blocks or ask for a revision.</p>
+            </div>
+            <img src={easyImg} alt="Chatbot builder showing draggable blocks" width="1718" height="1138" loading="lazy" />
           </div>
-          <div className={style.footerCenter}>
-            <a href="#status" target="_blank" rel="noopener noreferrer">
-              Status <FaExternalLinkAlt style={{height: "10px"}} />{" "}
-            </a>
-            <a href="#documentation" target="_blank" rel="noopener noreferrer">
-              Documentation <FaExternalLinkAlt style={{height: "10px"}} />{" "}
-            </a>
-            <a href="#roadmap" target="_blank" rel="noopener noreferrer">
-              Roadmap <FaExternalLinkAlt style={{height: "10px"}} />{" "}
-            </a>
-            <a href="#pricing" target="_blank" rel="noopener noreferrer">
-              Pricing
-            </a>
+
+          <div className={`${style.featureRow} ${style.featureReverse}`}>
+            <div>
+              <h2>Share or embed your form</h2>
+              <p>Copy your form’s share link from the workspace. Send it directly or embed the chat on a page that supports iframes.</p>
+            </div>
+            <img src={embedImg} alt="Examples of ways to share or display a chat form" width="1718" height="1138" loading="lazy" />
           </div>
-          <div className={style.footerCenter}>
-            <a href="#discord" target="_blank" rel="noopener noreferrer">
-              Discord <FaExternalLinkAlt style={{height: "10px"}} />{" "}
-            </a>
-            <a href="#github" target="_blank" rel="noopener noreferrer">
-              GitHub repository <FaExternalLinkAlt style={{height: "10px"}} />{" "}
-            </a>
-            <a href="#twitter" target="_blank" rel="noopener noreferrer">
-              Twitter <FaExternalLinkAlt style={{height: "10px"}} />{" "}
-            </a>
-            <a href="#linkedin" target="_blank" rel="noopener noreferrer">
-              LinkedIn <FaExternalLinkAlt style={{height: "10px"}} />{" "}
-            </a>
-            <a href="#oss-friends" target="_blank" rel="noopener noreferrer">
-              OSS Friends
-            </a>
+
+          <div className={style.integration}>
+            <div className={style.sectionIntro}>
+              <h2>Integrate with your platform</h2>
+              <p>Use the public chat link on your website, in an app, or anywhere you can share a URL.</p>
+            </div>
+            <img src={companiesImg} alt="Examples of platforms for publishing and sharing forms" width="1400" height="288" loading="lazy" />
           </div>
-          <div className={style.footerRight}>
-            <a href="#about" target="_blank" rel="noopener noreferrer">
-              About
-            </a>
-            <a href="#contact" target="_blank" rel="noopener noreferrer">
-              Contact
-            </a>
-            <a href="#terms" target="_blank" rel="noopener noreferrer">
-              Terms of Service
-            </a>
-            <a href="#privacy" target="_blank" rel="noopener noreferrer">
-              Privacy Policy
-            </a>
+        </section>
+
+        <section className={`${style.contentSection} ${style.results}`} aria-labelledby="results-title">
+          <div>
+            <h2 id="results-title">Collect results in real time</h2>
+            <p>Answers from submitted chats appear in the Responses tab. Open a submission to review each answer in order.</p>
           </div>
-        </footer>
-      </div>
-    </>
+          <div className={style.chatPreview}>
+            <img className={style.chatAvatar} src={avatar} alt="" width="36" height="36" loading="lazy" />
+            <div className={style.previewMessages}>
+              <p className={style.question}>When you submit this chat, your answers appear in the workspace.</p>
+              <p className={style.question}>You can think of it as a guestbook.</p>
+              <p className={style.question}>Ready?</p>
+              <p className={style.answer}>Yeah!</p>
+            </div>
+          </div>
+        </section>
+
+        <section className={style.contentSection} aria-labelledby="more-features-title">
+          <div className={style.sectionIntro}>
+            <h2 id="more-features-title">And many more features</h2>
+            <p>Organize your forms with folders and explore ideas from the original feature showcase.</p>
+          </div>
+          <ul className={style.featureGrid}>
+            {featureDetails.map(({title, description, image}) => (
+              <li key={title}>
+                <img src={image} alt="" width="48" height="48" loading="lazy" />
+                <h3>{title}</h3>
+                <p>{description}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section className={`${style.contentSection} ${style.teams}`} aria-labelledby="teams-title">
+          <h2 id="teams-title">For teams and creators around the world</h2>
+          <div className={style.teamLogos}>
+            {teamImg.map((image) => <img key={image} src={image} alt="" loading="lazy" />)}
+          </div>
+        </section>
+
+        <section className={`${style.contentSection} ${style.closing}`} aria-labelledby="closing-title">
+          <img src={closingArtLeft} alt="" width="386" height="386" loading="lazy" />
+          <div>
+            <h2 id="closing-title">Improve conversion and user engagement with FormBots</h2>
+            <Link to="/folder/main" className={style.primaryAction}>Create a FormBot <FiArrowRight aria-hidden="true" /></Link>
+            <p>Free to use.</p>
+          </div>
+          <img src={closingArtRight} alt="" width="300" height="350" loading="lazy" />
+        </section>
+      </main>
+
+      <footer className={style.footer}>
+        <div className={style.footerCredit}>
+          <span>FormBot</span>
+          <p>Made by <a href="https://skdivedi.dev/">Satyabrat Divedi</a></p>
+        </div>
+        <ul aria-label="Project resources">
+          <li>Status</li>
+          <li><a href={`${repositoryUrl}#readme`}>Documentation</a></li>
+          <li>Roadmap</li>
+          <li>Pricing</li>
+        </ul>
+        <ul aria-label="Community">
+          <li>Discord</li>
+          <li><a href={repositoryUrl}>GitHub repository</a></li>
+          <li>Twitter</li>
+          <li>LinkedIn</li>
+          <li>OSS Friends</li>
+        </ul>
+        <ul aria-label="About and policies">
+          <li><a href="#home-title">About</a></li>
+          <li>Contact</li>
+          <li>Terms of Service</li>
+          <li>Privacy Policy</li>
+        </ul>
+      </footer>
+    </div>
   );
-};
-
-export default MainDashboard;
+}

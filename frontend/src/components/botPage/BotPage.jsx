@@ -5,8 +5,7 @@ import {nanoid} from "@reduxjs/toolkit";
 import {DndContext, DragOverlay, KeyboardSensor, MouseSensor, TouchSensor, closestCenter, pointerWithin, useDraggable, useDroppable, useSensor, useSensors} from "@dnd-kit/core";
 import {SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy} from "@dnd-kit/sortable";
 import {CSS} from "@dnd-kit/utilities";
-import {FiArrowDown, FiArrowUp, FiCalendar, FiFileText, FiHash, FiImage, FiLink, FiMail, FiMessageSquare, FiPhone, FiPlus, FiStar, FiTrash2, FiVideo} from "react-icons/fi";
-import {HiOutlineBars3, HiSparkles} from "react-icons/hi2";
+import {FiArrowDown, FiArrowUp, FiCalendar, FiFileText, FiHash, FiImage, FiLink, FiMail, FiMenu, FiMessageSquare, FiPhone, FiStar, FiTrash2, FiVideo} from "react-icons/fi";
 import {MdGif, MdOutlineShortText} from "react-icons/md";
 import Skeleton, {SkeletonTheme} from "react-loading-skeleton";
 import FormAssistant from "./FormAssistant";
@@ -68,7 +67,7 @@ PaletteItem.propTypes = {
   disabled: PropTypes.bool.isRequired,
 };
 
-function EditorBlock({id, block, index, count, onEdit, onRemove, onMove, disabled}) {
+function EditorBlock({id, block, index, count, insertionIndex, onEdit, onRemove, onMove, disabled}) {
   const {attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging} = useSortable({
     id, data: {category: block.category, type: block.type}, disabled,
   });
@@ -81,6 +80,8 @@ function EditorBlock({id, block, index, count, onEdit, onRemove, onMove, disable
       style={{transform: CSS.Transform.toString(transform), transition}}
       className={style.botBox}
       data-dragging={isDragging}
+      data-insert-before={insertionIndex === index}
+      data-insert-after={insertionIndex === count && index === count - 1}
     >
       <div className={style.blockHeader}>
         <button
@@ -92,26 +93,22 @@ function EditorBlock({id, block, index, count, onEdit, onRemove, onMove, disable
           disabled={disabled}
           aria-label={`Drag ${describedBlock}`}
         >
-          <HiOutlineBars3 aria-hidden="true" />
+          <FiMenu aria-hidden="true" />
         </button>
-        <span className={isInput ? style.inputTitle : style.questionTitle}>{blockLabel(block)}</span>
-        <div className={style.blockActions}>
-          <button type="button" disabled={disabled || index === 0} aria-label={`Move ${describedBlock} up`} onClick={() => onMove(id, -1)}><FiArrowUp /></button>
-          <button type="button" disabled={disabled || index === count - 1} aria-label={`Move ${describedBlock} down`} onClick={() => onMove(id, 1)}><FiArrowDown /></button>
-          <button type="button" disabled={disabled} aria-label={`Delete ${describedBlock}`} onClick={() => onRemove(id)}><FiTrash2 /></button>
-        </div>
+        <span className={style.blockTitle}>{blockLabel(block)}</span>
       </div>
       {isInput ? (
-        <label className={style.blockEditor}>
-          <span>Input label</span>
-          <input disabled={disabled} value={value ?? ""} onChange={(event) => onEdit(id, event.target.value)} placeholder={`Enter your ${type.toLowerCase()}`} />
-        </label>
+        <input className={style.blockEditor} aria-label="Input label" disabled={disabled} value={value ?? ""} onChange={(event) => onEdit(id, event.target.value)} placeholder="Input label" />
+      ) : type === "Text" ? (
+        <textarea className={style.blockEditor} rows={2} aria-label="Question text" disabled={disabled} value={value ?? ""} onChange={(event) => onEdit(id, event.target.value)} placeholder="Write a question" />
       ) : (
-        <label className={style.blockEditor}>
-          <span>{type === "Text" ? "Question text" : `${type} link`}</span>
-          <textarea rows={2} disabled={disabled} value={value ?? ""} onChange={(event) => onEdit(id, event.target.value)} placeholder={type === "Text" ? "Write your question" : "https://"} />
-        </label>
+        <input className={style.blockEditor} aria-label={`${type} link`} disabled={disabled} value={value ?? ""} onChange={(event) => onEdit(id, event.target.value)} placeholder="https://" />
       )}
+      <div className={style.blockActions}>
+        <button type="button" disabled={disabled || index === 0} aria-label={`Move ${describedBlock} up`} title="Move up" onClick={() => onMove(id, -1)}><FiArrowUp aria-hidden="true" /></button>
+        <button type="button" disabled={disabled || index === count - 1} aria-label={`Move ${describedBlock} down`} title="Move down" onClick={() => onMove(id, 1)}><FiArrowDown aria-hidden="true" /></button>
+        <button type="button" disabled={disabled} aria-label={`Delete ${describedBlock}`} title="Delete block" onClick={() => onRemove(id)}><FiTrash2 aria-hidden="true" /></button>
+      </div>
     </li>
   );
 }
@@ -121,6 +118,7 @@ EditorBlock.propTypes = {
   block: formBlock.isRequired,
   index: PropTypes.number.isRequired,
   count: PropTypes.number.isRequired,
+  insertionIndex: PropTypes.number,
   onEdit: PropTypes.func.isRequired,
   onRemove: PropTypes.func.isRequired,
   onMove: PropTypes.func.isRequired,
@@ -131,26 +129,22 @@ function FormCanvas({children, count, loading, onOpenAssistant, headingRef}) {
   const {isOver, setNodeRef} = useDroppable({id: dropZoneId, disabled: loading});
 
   return (
-    <section aria-labelledby="canvas-heading" ref={setNodeRef} className={style.canvas} data-drop-over={isOver}>
+    <section aria-labelledby="canvas-heading" ref={setNodeRef} className={style.canvas} data-empty-drop={isOver && count === 0}>
       <div className={style.canvasHeading}>
-        <div>
-          <h2 id="canvas-heading" tabIndex={-1} ref={headingRef}>Form flow</h2>
-          <p>Questions and inputs appear in this order.</p>
-        </div>
-        <span>{count} {count === 1 ? "block" : "blocks"}</span>
+        <h2 id="canvas-heading" tabIndex={-1} ref={headingRef}>Form flow</h2>
+        {!loading && count > 0 && <span>{count} {count === 1 ? "block" : "blocks"}</span>}
       </div>
       {loading ? (
-        <SkeletonTheme baseColor="#26262e" highlightColor="#393941">
-          <Skeleton count={3} height={92} borderRadius={12} />
+        <SkeletonTheme baseColor="#23272d" highlightColor="#30363e">
+          <Skeleton count={3} height={60} borderRadius={8} />
         </SkeletonTheme>
       ) : count ? (
         <ol className={style.blockList}>{children}</ol>
       ) : (
         <div className={style.emptyCanvas}>
-          <FiPlus aria-hidden="true" />
           <strong>Add your first block</strong>
-          <p>Tap a block to add it, or drag it here.</p>
-          <button type="button" onClick={onOpenAssistant}><HiSparkles aria-hidden="true" /> Draft with Form Bot AI</button>
+          <p>Choose a question or input to begin.</p>
+          <button type="button" onClick={onOpenAssistant}>Draft with Form Bot AI</button>
         </div>
       )}
     </section>
@@ -166,9 +160,23 @@ FormCanvas.propTypes = {
 };
 
 function detectDrop(args) {
-  const blocks = args.droppableContainers.filter(({id}) => id !== dropZoneId);
-  if (!args.pointerCoordinates) return closestCenter({...args, droppableContainers: blocks});
+  const {active, droppableContainers, droppableRects, pointerCoordinates} = args;
+  const rows = droppableContainers.filter(({data}) => data.current?.sortable);
+  if (!pointerCoordinates) return closestCenter({...args, droppableContainers: rows});
   const collisions = pointerWithin(args);
+  if (active.data.current?.palette) {
+    const canvas = collisions.find(({id}) => id === dropZoneId);
+    if (!canvas) return [];
+    // The midpoint of each row separates the slots before and after it, including gaps between rows.
+    let insertionIndex = 0;
+    for (const row of rows) {
+      const rect = droppableRects.get(row.id);
+      if (rect && pointerCoordinates.y >= rect.top + rect.height / 2) {
+        insertionIndex = Math.max(insertionIndex, row.data.current.sortable.index + 1);
+      }
+    }
+    return [{...canvas, data: {...canvas.data, insertionIndex}}];
+  }
   const block = collisions.find(({id}) => id !== dropZoneId);
   return block ? [block] : collisions;
 }
@@ -177,6 +185,7 @@ export default function BotPage({form, onChange, loading, saving}) {
   const [searchParams] = useSearchParams();
   const [panel, setPanel] = useState(searchParams.has("assistant") ? "ai" : "blocks");
   const [dragged, setDragged] = useState(null);
+  const [insertionIndex, setInsertionIndex] = useState(null);
   const canvasHeading = useRef(null);
   const blockKeys = useRef(new WeakMap());
   const {botArr} = form;
@@ -202,16 +211,25 @@ export default function BotPage({form, onChange, loading, saving}) {
     });
   }
 
-  function onDragEnd({active, over}) {
+  function previewInsertion({active, collisions}) {
+    if (active.data.current?.palette) setInsertionIndex(collisions?.[0]?.data?.insertionIndex ?? null);
+  }
+
+  function clearDrag() {
     setDragged(null);
-    if (disabled || !over || active.id === over.id) return;
-    const target = botArr.findIndex((block) => getBlockId(block) === over.id);
-    if (active.data.current.palette) {
-      const rect = active.rect.current.translated;
-      const below = rect && rect.top + rect.height / 2 > over.rect.top + over.rect.height / 2;
-      addBlock(active.data.current, target === -1 ? botArr.length : target + Number(Boolean(below)));
+    setInsertionIndex(null);
+  }
+
+  function onDragEnd({active, collisions, over}) {
+    clearDrag();
+    if (disabled) return;
+    if (active.data.current?.palette) {
+      const index = collisions?.[0]?.data?.insertionIndex;
+      if (Number.isInteger(index)) addBlock(active.data.current, index);
       return;
     }
+    if (!over || active.id === over.id) return;
+    const target = botArr.findIndex((block) => getBlockId(block) === over.id);
     const source = botArr.findIndex((block) => getBlockId(block) === active.id);
     if (source !== -1) onChange({botArr: arrayMove(botArr, source, target === -1 ? botArr.length - 1 : target)});
   }
@@ -241,8 +259,10 @@ export default function BotPage({form, onChange, loading, saving}) {
       sensors={sensors}
       collisionDetection={detectDrop}
       onDragStart={({active}) => setDragged(active.data.current)}
+      onDragMove={previewInsertion}
+      onDragOver={previewInsertion}
       onDragEnd={onDragEnd}
-      onDragCancel={() => setDragged(null)}
+      onDragCancel={clearDrag}
       accessibility={{
         announcements: {
           onDragStart: ({active}) => `Picked up ${blockLabel(active.data.current)}.`,
@@ -259,20 +279,20 @@ export default function BotPage({form, onChange, loading, saving}) {
         <aside id="assistant-panel" className={style.sidebar} aria-label="Builder tools">
           <div className={style.panelSwitch} role="group" aria-label="Builder panels">
             <button type="button" aria-pressed={panel === "blocks"} onClick={() => setPanel("blocks")}>Blocks</button>
-            <button type="button" aria-pressed={panel === "ai"} onClick={() => setPanel("ai")}><HiSparkles aria-hidden="true" /> Form Bot AI</button>
+            <button type="button" aria-pressed={panel === "ai"} onClick={() => setPanel("ai")}>Form Bot AI</button>
           </div>
           <div hidden={panel !== "blocks"} className={style.palette}>
             {Object.entries(palette).map(([category, items]) => (
               <section key={category}>
                 <h2>{category === "Input" ? "Inputs" : "Questions"}</h2>
-                <div className={style.paletteGrid} data-category={category}>
+                <div className={style.paletteGrid}>
                   {items.map((item) => <PaletteItem key={item.type} {...item} category={category} onAdd={addBlock} disabled={disabled} />)}
                 </div>
               </section>
             ))}
           </div>
           <div hidden={panel !== "ai"}>
-            <FormAssistant form={form} onApply={applyProposal} disabled={disabled} onViewForm={viewForm} />
+            <FormAssistant form={form} onApply={applyProposal} active={panel === "ai"} disabled={disabled} onViewForm={viewForm} />
           </div>
         </aside>
         <FormCanvas count={botArr.length} loading={loading} headingRef={canvasHeading} onOpenAssistant={openAssistant}>
@@ -286,6 +306,7 @@ export default function BotPage({form, onChange, loading, saving}) {
                   block={block}
                   index={index}
                   count={botArr.length}
+                  insertionIndex={insertionIndex}
                   disabled={disabled}
                   onEdit={(id, value) => onChange(({botArr}) => ({
                     botArr: botArr.map((item) => {
@@ -305,7 +326,7 @@ export default function BotPage({form, onChange, loading, saving}) {
         </FormCanvas>
       </main>
       <DragOverlay dropAnimation={null}>
-        {dragged && <div className={style.dragPreview}><HiOutlineBars3 aria-hidden="true" />{blockLabel(dragged)}</div>}
+        {dragged && <div className={style.dragPreview}><FiMenu aria-hidden="true" />{blockLabel(dragged)}</div>}
       </DragOverlay>
     </DndContext>
   );

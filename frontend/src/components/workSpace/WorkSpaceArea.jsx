@@ -1,8 +1,8 @@
 import {useEffect, useState} from "react";
 import PropTypes from "prop-types";
-import {useLocation, useNavigate, NavLink, useParams} from "react-router-dom";
+import {Link, NavLink, useLocation, useNavigate, useParams} from "react-router-dom";
 import {useDispatch, useSelector, useStore} from "react-redux";
-import {RxCross2} from "react-icons/rx";
+import {FiArrowLeft, FiEdit2, FiLink2, FiTrash2} from "react-icons/fi";
 import toast from "react-hot-toast";
 import {setBot} from "../../redux/botSlice";
 import {setBotUpdate} from "../../redux/botUpdateSlice";
@@ -113,34 +113,44 @@ const WorkSpaceArea = ({isBotSaved = false}) => {
 
   return (
     <div className={style.workSpaceMainContainer}>
-      <header>
-        <div className={style.left}>
-          <input
-            aria-label="Form name"
-            disabled={isLoading || saving}
-            onChange={(event) => changeForm({botName: event.target.value})}
-            placeholder="Untitled form"
-            value={form.botName ?? ""}
-          />
-        </div>
-        <nav className={style.center} aria-label="Form workspace">
-          <NavLink to={`${folderPath}/bot${botPath}`} className={navClassName}>Build</NavLink>
-          <NavLink to={`${folderPath}/theme${botPath}`} className={navClassName}>Theme</NavLink>
-          {isBotSaved && <NavLink to={`${folderPath}/response${botPath}`} className={navClassName}>Responses</NavLink>}
-        </nav>
-        <div className={style.right}>
-          {isBotSaved && (
-            <>
-              <button type="button" disabled={isLoading || saving} onClick={deleteBot} className={style.deleteBtn}>Delete</button>
-              <button type="button" disabled={isLoading} onClick={shareBot} className={style.shareBtn}>Share</button>
-            </>
-          )}
-          <button type="button" disabled={!canSave} onClick={saveForm} className={isBotSaved ? style.updateBtn : style.saveBtn}>
-            {isBotSaved ? "Update" : "Save"}
-          </button>
-          <button type="button" onClick={() => navigate(folderPath)} className={style.closeBtn} aria-label="Close workspace">
-            <RxCross2 />
-          </button>
+      <header className={style.workspaceHeader}>
+        <div className={style.toolbar}>
+          <div className={style.identity}>
+            <Link to={folderPath} className={style.iconButton} aria-label="Back to folder" title="Back to folder">
+              <FiArrowLeft aria-hidden="true" />
+            </Link>
+            <label className={style.nameField}>
+              <input
+                aria-label="Form name"
+                title={form.botName || undefined}
+                disabled={isLoading || saving}
+                onChange={(event) => changeForm({botName: event.target.value})}
+                placeholder="Untitled form"
+                value={form.botName ?? ""}
+              />
+              <FiEdit2 aria-hidden="true" />
+            </label>
+          </div>
+          <nav className={style.workspaceNav} aria-label="Form workspace">
+            <NavLink to={`${folderPath}/bot${botPath}`} className={navClassName}>Build</NavLink>
+            <NavLink to={`${folderPath}/theme${botPath}`} className={navClassName}>Theme</NavLink>
+            {isBotSaved && <NavLink to={`${folderPath}/response${botPath}`} className={navClassName}>Responses</NavLink>}
+          </nav>
+          <div className={style.actions}>
+            {isBotSaved && (
+              <>
+                <button type="button" disabled={isLoading || saving} onClick={deleteBot} className={`${style.iconButton} ${style.deleteBtn}`} aria-label="Delete form" title="Delete form">
+                  <FiTrash2 aria-hidden="true" />
+                </button>
+                <button type="button" disabled={isLoading} onClick={shareBot} className={style.shareBtn} aria-label="Copy share link" title="Copy share link">
+                  <FiLink2 aria-hidden="true" /><span>Copy link</span>
+                </button>
+              </>
+            )}
+            <button type="button" disabled={!canSave} onClick={saveForm} className={style.saveBtn}>
+              {isBotSaved ? "Save changes" : "Save"}
+            </button>
+          </div>
         </div>
       </header>
       {mainRoute === "bot" && <BotPage key={botId ?? folderName} form={form} onChange={changeForm} loading={isLoading} saving={saving} />}
